@@ -3,17 +3,38 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>G0535 Granary Anemometer</title>
+  <title>GRANARY ANEMOMETER</title>
   <link rel="stylesheet" href="./styles/style.css" />
 </head>
 <body>
   <main class="viewport">
     <div class="stage-frame">
-      <canvas id="gameCanvas" width="1280" height="720" aria-label="G0535 Granary Anemometer Game Canvas"></canvas>
+      <canvas id="gameCanvas" width="1280" height="720" aria-label="Granary Anemometer Game Canvas"></canvas>
 
-      <div class="ui-toolbar" role="toolbar" aria-label="Game controls and audio settings">
+      <!-- Main Menu Start Screen -->
+      <section id="mainMenu" class="main-menu" aria-label="Main Menu">
+        <div class="menu-card">
+          <div class="menu-badge">G0535 INDUSTRIAL CALIBRATION</div>
+          <h1 class="menu-title">GRANARY ANEMOMETER</h1>
+          <p class="menu-subtitle">Equalize non-connected silo-chute wind gauges within the move budget</p>
+          <p id="menuBestScore" class="menu-best hidden"></p>
+
+          <div class="menu-buttons">
+            <button id="btnStartGame" type="button" class="menu-btn primary">START GAME</button>
+            <button id="btnMenuLevel2" type="button" class="menu-btn" disabled title="Complete Level 1 to unlock Level 2">
+              LEVEL 2 (LOCKED)
+            </button>
+            <button id="btnHowToPlay" type="button" class="menu-btn">HOW TO PLAY</button>
+            <button id="btnSettings" type="button" class="menu-btn">SETTINGS</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- In-Game Toolbar -->
+      <div id="gameToolbar" class="ui-toolbar hidden" role="toolbar" aria-label="Game controls and audio settings">
+        <button id="btnMenu" type="button" class="ui-btn" aria-label="Return to Main Menu">Menu</button>
         <button id="btnLevel1" type="button" class="ui-btn" aria-label="Start Level 1">L1</button>
-        <button id="btnLevel2" type="button" class="ui-btn" aria-label="Start Level 2">L2</button>
+        <button id="btnLevel2" type="button" class="ui-btn" disabled aria-label="Start Level 2" title="Complete Level 1 to unlock Level 2">L2 🔒</button>
         <button id="btnPause" type="button" class="ui-btn" aria-label="Pause or Resume game">Pause</button>
         <button id="btnRestart" type="button" class="ui-btn" aria-label="Restart current level">Restart</button>
         <button id="btnMute" type="button" class="ui-btn" aria-label="Toggle mute">Sound: On</button>
@@ -21,24 +42,49 @@
           <span class="sr-only">Volume</span>
           <input id="volumeSlider" type="range" min="0" max="100" value="50" aria-label="Volume slider" />
         </label>
-        <button id="btnHelp" type="button" class="ui-btn" aria-label="Toggle instructions and settings">Help</button>
+        <button id="btnHelp" type="button" class="ui-btn" aria-label="How to Play">Help</button>
       </div>
 
+      <!-- How To Play Modal -->
       <section id="helpModal" class="help-modal hidden" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
         <div class="help-card">
-          <h2 id="helpTitle">G0535 Granary Anemometer — Controls &amp; Rules</h2>
+          <h2 id="helpTitle">HOW TO PLAY — GRANARY ANEMOMETER</h2>
           <ul>
             <li><strong>Move:</strong> A / D or Left / Right Arrows</li>
             <li><strong>Jump:</strong> W / Up Arrow / Space (tap for short hop, hold for high jump)</li>
             <li><strong>Rotate Rotor:</strong> Q (CCW) / E (CW) in 45° steps when near a tower</li>
             <li><strong>Goal:</strong> Align each rotor with its blue chute intake arrow to equalize all wind gauges</li>
             <li><strong>Move Budget:</strong> Exact matches refund <strong>+1 move</strong> (once per tower)</li>
+            <li><strong>Progression:</strong> Complete Level 1 (<em>The First Wind</em>) to unlock Level 2 (<em>The Grain Challenge</em>)</li>
             <li><strong>Hazards:</strong> Avoid moving clogged auger hoppers (3 safety integrity hits max)</li>
-            <li><strong>Shortcuts:</strong> P / Esc = Pause, R = Restart, M = Mute, 1 / 2 = Level Select</li>
+            <li><strong>Shortcuts:</strong> P / Esc = Pause, R = Restart, M = Mute</li>
           </ul>
           <div class="help-actions">
-            <button id="btnContrast" type="button" class="ui-btn">High Contrast: Off</button>
-            <button id="btnCloseHelp" type="button" class="ui-btn primary">Resume</button>
+            <button id="btnCloseHelp" type="button" class="ui-btn primary">Close</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Settings Modal -->
+      <section id="settingsModal" class="help-modal hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+        <div class="help-card">
+          <h2 id="settingsTitle">SETTINGS</h2>
+          <div class="settings-list">
+            <div class="settings-row">
+              <span>Sound Effects &amp; Ambience</span>
+              <button id="btnSettingsMute" type="button" class="ui-btn">Sound: On</button>
+            </div>
+            <div class="settings-row">
+              <label for="settingsVolume">Master Volume</label>
+              <input id="settingsVolume" type="range" min="0" max="100" value="50" aria-label="Master Volume" />
+            </div>
+            <div class="settings-row">
+              <span>High Contrast Mode</span>
+              <button id="btnContrast" type="button" class="ui-btn">High Contrast: Off</button>
+            </div>
+          </div>
+          <div class="help-actions">
+            <button id="btnCloseSettings" type="button" class="ui-btn primary">Done</button>
           </div>
         </div>
       </section>

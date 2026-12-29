@@ -138,6 +138,7 @@ test('End-to-end optimal playthrough completes Level 1 and Level 2 to CAMPAIGN_V
   const gs = new GameStateManager();
   const sys = new TowerInteractionSystem();
   gs.resetCampaign();
+  assert.equal(gs.level2Unlocked, false);
 
   [LEVEL_1_CONFIG, LEVEL_2_CONFIG].forEach((cfg, idx) => {
     const isFinal = idx === 1;
@@ -171,6 +172,9 @@ test('End-to-end optimal playthrough completes Level 1 and Level 2 to CAMPAIGN_V
       assert.equal(tower.isMatched, true);
     }
 
+    if (idx === 0) {
+      assert.equal(gs.level2Unlocked, true);
+    }
     assert.equal(gs.state, isFinal ? GAME_STATES.CAMPAIGN_VICTORY : GAME_STATES.LEVEL_COMPLETE);
   });
 });

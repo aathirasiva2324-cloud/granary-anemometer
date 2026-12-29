@@ -42,7 +42,75 @@ let activeLevel = null;
 let elapsed = 0;
 let transitionAlpha = 0;
 
+// DOM UI Elements
+const stageFrame = document.querySelector('.stage-frame');
+const mainMenu = document.getElementById('mainMenu');
+const menuBestScore = document.getElementById('menuBestScore');
+const btnStartGame = document.getElementById('btnStartGame');
+const btnMenuLevel2 = document.getElementById('btnMenuLevel2');
+const btnHowToPlay = document.getElementById('btnHowToPlay');
+const btnSettings = document.getElementById('btnSettings');
+
+const gameToolbar = document.getElementById('gameToolbar');
+const btnMenu = document.getElementById('btnMenu');
+const btnLevel1 = document.getElementById('btnLevel1');
+const btnLevel2 = document.getElementById('btnLevel2');
+const btnPause = document.getElementById('btnPause');
+const btnRestart = document.getElementById('btnRestart');
+const btnMute = document.getElementById('btnMute');
+const volumeSlider = document.getElementById('volumeSlider');
+const btnHelp = document.getElementById('btnHelp');
+
+const helpModal = document.getElementById('helpModal');
+const btnCloseHelp = document.getElementById('btnCloseHelp');
+
+const settingsModal = document.getElementById('settingsModal');
+const btnSettingsMute = document.getElementById('btnSettingsMute');
+const settingsVolume = document.getElementById('settingsVolume');
+const btnContrast = document.getElementById('btnContrast');
+const btnCloseSettings = document.getElementById('btnCloseSettings');
+
+function syncUI() {
+  const isTitle = gameState.state === GAME_STATES.TITLE;
+  mainMenu?.classList.toggle('hidden', !isTitle);
+  gameToolbar?.classList.toggle('hidden', isTitle);
+
+  if (menuBestScore) {
+    if (gameState.bestScore > 0) {
+      menuBestScore.textContent = `BEST CAMPAIGN SCORE: ${gameState.bestScore}`;
+      menuBestScore.classList.remove('hidden');
+    } else {
+      menuBestScore.classList.add('hidden');
+    }
+  }
+
+  const unlocked = gameState.level2Unlocked;
+  if (btnMenuLevel2) {
+    btnMenuLevel2.disabled = !unlocked;
+    btnMenuLevel2.textContent = unlocked ? 'LEVEL 2: THE GRAIN CHALLENGE' : 'LEVEL 2 (LOCKED)';
+    btnMenuLevel2.title = unlocked ? 'Play Level 2' : 'Complete Level 1 to unlock Level 2';
+  }
+  if (btnLevel2) {
+    btnLevel2.disabled = !unlocked;
+    btnLevel2.textContent = unlocked ? 'L2' : 'L2 🔒';
+    btnLevel2.title = unlocked ? 'Start Level 2' : 'Complete Level 1 to unlock Level 2';
+  }
+
+  if (btnPause) {
+    btnPause.textContent = gameState.state === GAME_STATES.PAUSED ? 'Resume' : 'Pause';
+  }
+
+  const soundText = sound.muted ? 'Sound: Off' : 'Sound: On';
+  const volStr = String(Math.round(sound.volume * 100));
+  if (btnMute) btnMute.textContent = soundText;
+  if (btnSettingsMute) btnSettingsMute.textContent = soundText;
+  if (volumeSlider) volumeSlider.value = volStr;
+  if (settingsVolume) settingsVolume.value = volStr;
+}
+
 function startLevelByIndex(index, isRetry = false) {
+  if (index === 1 && !gameState.level2Unlocked) return;
+
   const config = LEVELS[index];
   activeLevel = loadLevel(config);
   gameState.startLevel(index, config.moveBudget, isRetry);
@@ -56,37 +124,56 @@ function startLevelByIndex(index, isRetry = false) {
   );
   transitionAlpha = 0.85;
   sound.startAmbience();
+  syncUI();
 }
 
-startLevelByIndex(0);
+function returnToMainMenu() {
+  activeLevel = loadLevel(LEVEL_1_CONFIG);
+  evaluateWindPuzzle(activeLevel.towers, null, gameState, 3, false);
+  gameState.returnToTitle();
+  syncUI();
+}
+
+// Initialize on Main Menu with Level 1 animated granary background
+activeLevel = loadLevel(LEVEL_1_CONFIG);
+evaluateWindPuzzle(activeLevel.towers, null, gameState, 3, false);
 gameState.returnToTitle();
-transitionAlpha = 0;
+syncUI();
 
-// Wire accessible HTML toolbar & settings modal
-const stageFrame = document.querySelector('.stage-frame');
-const btnLevel1 = document.getElementById('btnLevel1');
-const btnLevel2 = document.getElementById('btnLevel2');
-const btnPause = document.getElementById('btnPause');
-const btnRestart = document.getElementById('btnRestart');
-const btnMute = document.getElementById('btnMute');
-const volumeSlider = document.getElementById('volumeSlider');
-const btnHelp = document.getElementById('btnHelp');
-const helpModal = document.getElementById('helpModal');
-const btnCloseHelp = document.getElementById('btnCloseHelp');
-const btnContrast = document.getElementById('btnContrast');
+// Main Menu button handlers
+btnStartGame?.addEventListener('click', () => {
+  sound.unlock();
+  gameState.resetCampaign();
+  startLevelByIndex(0, false);
+  btnStartGame.blur();
+});
 
-function syncPauseButton() {
-  if (btnPause) {
-    btnPause.textContent = gameState.state === GAME_STATES.PAUSED ? 'Resume' : 'Pause';
-  }
-}
+btnMenuLevel2?.addEventListener('click', () => {
+  if (!gameState.level2Unlocked) return;
+  sound.unlock();
+  gameState.resetCampaign();
+  startLevelByIndex(1, false);
+  btnMenuLevel2.blur();
+});
 
-function syncAudioUI() {
-  if (btnMute) btnMute.textContent = sound.muted ? 'Sound: Off' : 'Sound: On';
-  if (volumeSlider) volumeSlider.value = String(Math.round(sound.volume * 100));
-}
-syncAudioUI();
-syncPauseButton();
+btnHowToPlay?.addEventListener('click', () => {
+  sound.unlock();
+  helpModal?.classList.remove('hidden');
+  btnHowToPlay.blur();
+});
+
+btnSettings?.addEventListener('click', () => {
+  sound.unlock();
+  settingsModal?.classList.remove('hidden');
+  btnSettings.blur();
+});
+
+// Toolbar button handlers
+btnMenu?.addEventListener('click', () => {
+  sound.unlock();
+  returnToMainMenu();
+  btnMenu.blur();
+});
 
 btnLevel1?.addEventListener('click', () => {
   sound.unlock();
@@ -96,6 +183,7 @@ btnLevel1?.addEventListener('click', () => {
 });
 
 btnLevel2?.addEventListener('click', () => {
+  if (!gameState.level2Unlocked) return;
   sound.unlock();
   gameState.resetCampaign();
   startLevelByIndex(1, false);
@@ -105,7 +193,7 @@ btnLevel2?.addEventListener('click', () => {
 btnPause?.addEventListener('click', () => {
   sound.unlock();
   gameState.togglePause();
-  syncPauseButton();
+  syncUI();
   btnPause.blur();
 });
 
@@ -117,24 +205,37 @@ btnRestart?.addEventListener('click', () => {
   btnRestart.blur();
 });
 
-btnMute?.addEventListener('click', () => {
+function handleMuteToggle() {
   sound.unlock();
   sound.toggleMute();
-  syncAudioUI();
+  syncUI();
+}
+
+function handleVolumeChange(val) {
+  sound.unlock();
+  sound.setVolume(Number(val) / 100);
+  syncUI();
+}
+
+btnMute?.addEventListener('click', () => {
+  handleMuteToggle();
   btnMute.blur();
 });
 
-volumeSlider?.addEventListener('input', (e) => {
-  sound.unlock();
-  sound.setVolume(Number(e.target.value) / 100);
+btnSettingsMute?.addEventListener('click', () => {
+  handleMuteToggle();
+  btnSettingsMute.blur();
 });
+
+volumeSlider?.addEventListener('input', (e) => handleVolumeChange(e.target.value));
+settingsVolume?.addEventListener('input', (e) => handleVolumeChange(e.target.value));
 
 btnHelp?.addEventListener('click', () => {
   helpModal?.classList.toggle('hidden');
   if (gameState.state === GAME_STATES.PLAYING) {
     gameState.togglePause();
   }
-  syncPauseButton();
+  syncUI();
   btnHelp.blur();
 });
 
@@ -143,8 +244,13 @@ btnCloseHelp?.addEventListener('click', () => {
   if (gameState.state === GAME_STATES.PAUSED) {
     gameState.togglePause();
   }
-  syncPauseButton();
+  syncUI();
   btnCloseHelp.blur();
+});
+
+btnCloseSettings?.addEventListener('click', () => {
+  settingsModal?.classList.add('hidden');
+  btnCloseSettings.blur();
 });
 
 btnContrast?.addEventListener('click', () => {
@@ -155,6 +261,13 @@ btnContrast?.addEventListener('click', () => {
   btnContrast.blur();
 });
 
+function isAnyModalOpen() {
+  return (
+    (helpModal && !helpModal.classList.contains('hidden')) ||
+    (settingsModal && !settingsModal.classList.contains('hidden'))
+  );
+}
+
 function update(dt) {
   elapsed += dt;
   if (transitionAlpha > 0) {
@@ -162,9 +275,24 @@ function update(dt) {
   }
 
   if (input.mutePressed) {
-    sound.unlock();
-    sound.toggleMute();
-    syncAudioUI();
+    handleMuteToggle();
+  }
+
+  // Close open modals on Esc/P
+  if (input.pausePressed && isAnyModalOpen()) {
+    helpModal?.classList.add('hidden');
+    settingsModal?.classList.add('hidden');
+    if (gameState.state === GAME_STATES.PAUSED) {
+      gameState.togglePause();
+    }
+    syncUI();
+    input.endFrame();
+    return;
+  }
+
+  if (isAnyModalOpen()) {
+    input.endFrame();
+    return;
   }
 
   if (input.selectLevel1Pressed) {
@@ -175,7 +303,7 @@ function update(dt) {
     return;
   }
 
-  if (input.selectLevel2Pressed) {
+  if (input.selectLevel2Pressed && gameState.level2Unlocked) {
     sound.unlock();
     gameState.resetCampaign();
     startLevelByIndex(1, false);
@@ -184,29 +312,26 @@ function update(dt) {
   }
 
   if (gameState.state === GAME_STATES.TITLE) {
+    // Animate 2D industrial granary background on the start screen
+    environment.update(dt);
+    if (activeLevel) {
+      for (const tower of activeLevel.towers) {
+        tower.update(dt);
+      }
+      windParticles.update(dt, activeLevel.towers);
+    }
     if (input.confirmPressed) {
       sound.unlock();
       gameState.resetCampaign();
-      startLevelByIndex(0);
+      startLevelByIndex(0, false);
     }
     input.endFrame();
     return;
   }
 
-  if (input.pausePressed) {
-    if (helpModal && !helpModal.classList.contains('hidden')) {
-      helpModal.classList.add('hidden');
-      if (gameState.state === GAME_STATES.PAUSED) {
-        gameState.togglePause();
-      }
-      syncPauseButton();
-      input.endFrame();
-      return;
-    }
-    if (gameState.state === GAME_STATES.PLAYING || gameState.state === GAME_STATES.PAUSED) {
-      gameState.togglePause();
-      syncPauseButton();
-    }
+  if (input.pausePressed && (gameState.state === GAME_STATES.PLAYING || gameState.state === GAME_STATES.PAUSED)) {
+    gameState.togglePause();
+    syncUI();
   }
 
   if (input.restartPressed) {
@@ -217,7 +342,7 @@ function update(dt) {
 
   if (gameState.state === GAME_STATES.LEVEL_COMPLETE && input.confirmPressed) {
     const nextIdx = gameState.currentLevelIndex + 1;
-    if (nextIdx < LEVELS.length) {
+    if (nextIdx < LEVELS.length && gameState.level2Unlocked) {
       startLevelByIndex(nextIdx, false);
     }
     input.endFrame();
@@ -261,6 +386,7 @@ function update(dt) {
       }
       if (gameState.state === GAME_STATES.LEVEL_COMPLETE || gameState.state === GAME_STATES.CAMPAIGN_VICTORY) {
         sound.playVictory();
+        syncUI();
       } else if (gameState.state === GAME_STATES.GAME_OVER) {
         sound.playGameOver();
       }
@@ -291,68 +417,20 @@ function update(dt) {
   input.endFrame();
 }
 
-function renderTitleScreen() {
-  const grad = ctx.createLinearGradient(0, 0, 0, CANVAS_HEIGHT);
-  grad.addColorStop(0, PALETTE.bgDark);
-  grad.addColorStop(1, PALETTE.bgMid);
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+function renderTitleBackground() {
+  if (!activeLevel) return;
+  environment.render(ctx, activeLevel.layout, elapsed);
 
-  const cx = CANVAS_WIDTH / 2;
-  const cy = CANVAS_HEIGHT / 2 - 55;
-
-  ctx.save();
-  ctx.translate(cx, cy - 34);
-  ctx.rotate(elapsed * 1.5);
-  ctx.strokeStyle = PALETTE.steelLight;
-  ctx.lineWidth = 4;
-  for (let i = 0; i < 3; i++) {
-    const a = (i * Math.PI * 2) / 3;
-    const ax = Math.cos(a) * 42;
-    const ay = Math.sin(a) * 42;
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(ax, ay);
-    ctx.stroke();
-    ctx.fillStyle = PALETTE.grainGold;
-    ctx.beginPath();
-    ctx.arc(ax, ay, 9, 0, Math.PI * 2);
-    ctx.fill();
+  for (const tower of activeLevel.towers) {
+    tower.render(ctx);
+    renderTowerGauge(ctx, tower, elapsed);
   }
-  ctx.fillStyle = PALETTE.steelDark;
-  ctx.beginPath();
-  ctx.arc(0, 0, 11, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-
-  ctx.textAlign = 'center';
-  ctx.fillStyle = PALETTE.textPrimary;
-  ctx.font = '700 40px "Segoe UI", sans-serif';
-  ctx.fillText('G0535 GRANARY ANEMOMETER', cx, cy + 62);
-
-  ctx.fillStyle = PALETTE.textMuted;
-  ctx.font = '500 18px "Segoe UI", sans-serif';
-  ctx.fillText('Equalize non-connected silo-chute wind gauges within the move budget', cx, cy + 98);
-
-  if (gameState.bestScore > 0) {
-    ctx.fillStyle = PALETTE.signalGreen;
-    ctx.font = '700 16px "Segoe UI", sans-serif';
-    ctx.fillText(`BEST CAMPAIGN SCORE: ${gameState.bestScore}`, cx, cy + 132);
-  }
-
-  const pulse = 0.65 + 0.35 * Math.sin(elapsed * 4);
-  ctx.fillStyle = `rgba(216, 166, 72, ${pulse})`;
-  ctx.font = '700 20px "Segoe UI", sans-serif';
-  ctx.fillText('PRESS ENTER OR SPACE TO START CAMPAIGN', cx, cy + 178);
-
-  ctx.fillStyle = '#9aa8b8';
-  ctx.font = '500 14px "Segoe UI", sans-serif';
-  ctx.fillText('[1] Level 1: The First Wind   •   [2] Level 2: The Grain Challenge   •   [M] Mute', cx, cy + 214);
+  windParticles.render(ctx);
 }
 
 function render() {
   if (gameState.state === GAME_STATES.TITLE || !activeLevel) {
-    renderTitleScreen();
+    renderTitleBackground();
     return;
   }
 
@@ -372,7 +450,7 @@ function render() {
       ctx.setLineDash([6, 6]);
       ctx.beginPath();
       ctx.moveTo(a.x, a.baseY - 40);
-      ctx.lineTo(b.x, b.baseY - 40);
+      ctx.lineTo(b.x, a.baseY - 40);
       ctx.stroke();
     }
     ctx.restore();

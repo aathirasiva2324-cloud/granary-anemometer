@@ -49,6 +49,7 @@ export class GameStateManager {
     this.bestScore = loadBestScore();
     this.totalMovesUsed = 0;
     this.totalMovesRefunded = 0;
+    this.level2Unlocked = false;
     this.lastBreakdown = null;
     this.statusMessage = 'Equalize all silo anemometer gauges to target wind speed.';
   }
@@ -148,6 +149,10 @@ export class GameStateManager {
     this.totalScore += this.levelScore;
     this.totalMovesUsed += this.movesUsed;
     this.totalMovesRefunded += this.movesRefunded;
+
+    if (this.currentLevelIndex === 0) {
+      this.level2Unlocked = true;
+    }
 
     if (this.totalScore > this.bestScore) {
       this.bestScore = this.totalScore;

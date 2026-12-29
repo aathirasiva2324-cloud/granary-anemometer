@@ -48,6 +48,113 @@ body {
   image-rendering: auto;
 }
 
+.hidden {
+  display: none !important;
+}
+
+/* Main Menu Start Screen */
+.main-menu {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at center, rgba(13, 18, 25, 0.45) 0%, rgba(7, 10, 15, 0.84) 100%);
+  z-index: 15;
+}
+
+.menu-card {
+  width: min(500px, 88%);
+  background: rgba(16, 22, 30, 0.9);
+  border: 1px solid rgba(216, 166, 72, 0.55);
+  border-radius: 12px;
+  padding: 32px 36px;
+  text-align: center;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(6px);
+}
+
+.menu-badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: #ffd166;
+  background: rgba(216, 166, 72, 0.14);
+  border: 1px solid rgba(216, 166, 72, 0.35);
+  padding: 4px 12px;
+  border-radius: 999px;
+  margin-bottom: 14px;
+}
+
+.menu-title {
+  font-size: clamp(24px, 3vw, 34px);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #eef3f8;
+  margin-bottom: 8px;
+}
+
+.menu-subtitle {
+  font-size: 14px;
+  color: #9aa8b8;
+  line-height: 1.45;
+  margin-bottom: 14px;
+}
+
+.menu-best {
+  font-size: 13px;
+  font-weight: 700;
+  color: #4cd97b;
+  margin-bottom: 16px;
+}
+
+.menu-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.menu-btn {
+  width: 100%;
+  padding: 12px 18px;
+  border-radius: 6px;
+  border: 1px solid #4c5b6e;
+  background: #1d2734;
+  color: #eef3f8;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.menu-btn:hover:not(:disabled),
+.menu-btn:focus-visible:not(:disabled) {
+  background: #283647;
+  border-color: #d8a648;
+  transform: translateY(-1px);
+  outline: none;
+}
+
+.menu-btn.primary {
+  background: linear-gradient(180deg, #e5b34f 0%, #c98f29 100%);
+  color: #10161e;
+  border-color: #ffd166;
+}
+
+.menu-btn.primary:hover:not(:disabled),
+.menu-btn.primary:focus-visible:not(:disabled) {
+  background: linear-gradient(180deg, #f0c060 0%, #d89b32 100%);
+}
+
+.menu-btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+/* In-game Toolbar */
 .ui-toolbar {
   position: absolute;
   bottom: 10px;
@@ -67,18 +174,23 @@ body {
   color: #eef3f8;
   border: 1px solid #4c5b6e;
   border-radius: 4px;
-  padding: 4px 9px;
+  padding: 5px 10px;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
   transition: background 0.15s ease, border-color 0.15s ease;
 }
 
-.ui-btn:hover,
-.ui-btn:focus-visible {
+.ui-btn:hover:not(:disabled),
+.ui-btn:focus-visible:not(:disabled) {
   background: #2b3848;
   border-color: #d8a648;
   outline: none;
+}
+
+.ui-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .ui-btn.primary {
@@ -92,8 +204,9 @@ body {
   align-items: center;
 }
 
-#volumeSlider {
-  width: 68px;
+#volumeSlider,
+#settingsVolume {
+  width: 84px;
   accent-color: #d8a648;
   cursor: pointer;
 }
@@ -106,6 +219,7 @@ body {
   clip: rect(0, 0, 0, 0);
 }
 
+/* Modals */
 .help-modal {
   position: absolute;
   inset: 0;
@@ -113,11 +227,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 20;
-}
-
-.help-modal.hidden {
-  display: none;
+  z-index: 25;
 }
 
 .help-card {
@@ -125,14 +235,14 @@ body {
   background: #161f29;
   border: 1px solid #d8a648;
   border-radius: 8px;
-  padding: 20px 24px;
+  padding: 22px 26px;
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
 }
 
 .help-card h2 {
   font-size: 18px;
   color: #ffd166;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
 }
 
 .help-card ul {
@@ -142,7 +252,23 @@ body {
   font-size: 13px;
   line-height: 1.45;
   color: #dce4ee;
-  margin-bottom: 16px;
+  margin-bottom: 18px;
+}
+
+.settings-list {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  color: #dce4ee;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(139, 155, 176, 0.16);
 }
 
 .help-actions {
