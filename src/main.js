@@ -3,6 +3,8 @@ import { GameLoop } from './core/gameLoop.js';
 import { GAME_STATES, GameStateManager } from './core/gameState.js';
 import { InputManager } from './core/input.js';
 import { Player } from './entities/player.js';
+import { AnemometerTower } from './entities/tower.js';
+import { TowerInteractionSystem } from './systems/towerInteraction.js';
 import { EnvironmentRenderer } from './render/environment.js';
 import { DEFAULT_GRANARY_LAYOUT } from './levels/levelLayout.js';
 
@@ -22,13 +24,23 @@ canvas.height = CANVAS_HEIGHT;
 const gameState = new GameStateManager();
 const input = new InputManager();
 const environment = new EnvironmentRenderer();
+const towerInteraction = new TowerInteractionSystem();
 const player = new Player(120, 564);
+
+const demoTowers = [
+  new AnemometerTower({ id: 't1', label: 'T1', x: 210, baseY: 496, height: 118, initialStep: 1 }),
+  new AnemometerTower({ id: 't2', label: 'T2', x: 430, baseY: 616, height: 130, initialStep: 3 }),
+  new AnemometerTower({ id: 't3', label: 'T3', x: 540, baseY: 430, height: 118, initialStep: 5 }),
+  new AnemometerTower({ id: 't4', label: 'T4', x: 845, baseY: 490, height: 118, initialStep: 2 }),
+  new AnemometerTower({ id: 't5', label: 'T5', x: 1075, baseY: 390, height: 118, initialStep: 6 }),
+];
 
 let elapsed = 0;
 
 function handleRestart() {
   gameState.restartLevel();
   player.reset();
+  demoTowers.forEach((t, idx) => t.rotor.setStep([1, 3, 5, 2, 6][idx]));
 }
 
 function update(dt) {
@@ -54,6 +66,10 @@ function update(dt) {
   if (gameState.state === GAME_STATES.PLAYING) {
     environment.update(dt);
     player.update(dt, input, DEFAULT_GRANARY_LAYOUT.platforms);
+    towerInteraction.update(player, demoTowers, input, gameState);
+    for (const tower of demoTowers) {
+      tower.update(dt);
+    }
   }
 
   input.endFrame();
@@ -128,6 +144,10 @@ function renderTitleScreen() {
 function renderGameplay() {
   environment.render(ctx, DEFAULT_GRANARY_LAYOUT, elapsed);
 
+  for (const tower of demoTowers) {
+    tower.render(ctx);
+  }
+
   player.render(ctx);
 
   // Top HUD Bar
@@ -143,7 +163,7 @@ function renderGameplay() {
   ctx.textAlign = 'left';
   ctx.fillStyle = PALETTE.grainGold;
   ctx.font = '700 16px "Segoe UI", sans-serif';
-  ctx.fillText(`STAGE 05  •  STATE: ${gameState.state}`, 24, 33);
+  ctx.fillText(`STAGE 07  •  STATE: ${gameState.state}`, 24, 33);
 
   ctx.textAlign = 'center';
   ctx.fillStyle = PALETTE.textPrimary;
@@ -157,7 +177,7 @@ function renderGameplay() {
   ctx.textAlign = 'right';
   ctx.fillStyle = PALETTE.textMuted;
   ctx.font = '500 14px "Segoe UI", sans-serif';
-  ctx.fillText(`[A/D] Move  [W/Space] Jump  [P] Pause  [R] Restart  •  ${loop.fps} FPS`, CANVAS_WIDTH - 24, 33);
+  ctx.fillText(`[A/D] Move  [W/Space] Jump  [Q/E] Rotate  [P] Pause  [R] Restart`, CANVAS_WIDTH - 24, 33);
 }
 
 function renderPauseOverlay() {
