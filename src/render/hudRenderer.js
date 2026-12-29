@@ -1,5 +1,6 @@
 import { CANVAS_WIDTH, CANVAS_HEIGHT, PALETTE } from '../core/config.js';
 import { GAME_STATES } from '../core/gameState.js';
+import { getGaugeCondition } from '../systems/windPuzzle.js';
 
 /**
  * Render the top HUD bar, optional tutorial instructions, and end-of-level overlays.
@@ -92,6 +93,37 @@ export function renderHUD(ctx, { gameState, levelConfig, towers, playerIntegrity
       ctx.fillStyle = isCurrent ? '#ffd166' : i === 2 && matchedCount > 0 ? '#4cd97b' : '#9aa8b8';
       ctx.fillText(isCurrent ? `▶ ${hint}` : `   ${hint}`, bx + 12, by + 20 + i * 19);
     });
+  }
+
+  // Selected Tower telemetry panel (bottom-left when near a tower)
+  if (gameState.state === GAME_STATES.PLAYING) {
+    const selected = towers.find((t) => t.isSelected);
+    if (selected) {
+      const cond = getGaugeCondition(selected);
+      const condColor =
+        cond === 'MATCHED' ? PALETTE.signalGreen : cond === 'CLOSE' ? '#ffd166' : '#6cc4ee';
+      ctx.fillStyle = 'rgba(13, 18, 25, 0.88)';
+      ctx.fillRect(16, CANVAS_HEIGHT - 68, 360, 52);
+      ctx.strokeStyle = condColor;
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(16, CANVAS_HEIGHT - 68, 360, 52);
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = PALETTE.grainGold;
+      ctx.font = '700 13px "Segoe UI", sans-serif';
+      ctx.fillText(
+        `TOWER ${selected.label}  •  ROTOR ${selected.rotor.getAngleDegrees()}°  •  CHUTE ${selected.chuteAngleDeg}°`,
+        28,
+        CANVAS_HEIGHT - 46
+      );
+      ctx.fillStyle = condColor;
+      ctx.font = '600 13px "Segoe UI", sans-serif';
+      ctx.fillText(
+        `WIND: ${selected.currentWind} / ${selected.targetWind} m/s  [${cond}]   •   [Q/E] Adjust`,
+        28,
+        CANVAS_HEIGHT - 26
+      );
+    }
   }
 
   // Pause overlay

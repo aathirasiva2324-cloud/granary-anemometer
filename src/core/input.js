@@ -93,6 +93,18 @@ export class InputManager {
     return this.wasAnyJustPressed(['Enter', 'Space']);
   }
 
+  get mutePressed() {
+    return this.wasAnyJustPressed(['KeyM']);
+  }
+
+  get selectLevel1Pressed() {
+    return this.wasAnyJustPressed(['Digit1']);
+  }
+
+  get selectLevel2Pressed() {
+    return this.wasAnyJustPressed(['Digit2']);
+  }
+
   /** Clear single-frame press states at the end of each update tick. */
   endFrame() {
     this.justPressed.clear();

@@ -10,6 +10,38 @@
   <main class="viewport">
     <div class="stage-frame">
       <canvas id="gameCanvas" width="1280" height="720" aria-label="G0535 Granary Anemometer Game Canvas"></canvas>
+
+      <div class="ui-toolbar" role="toolbar" aria-label="Game controls and audio settings">
+        <button id="btnLevel1" type="button" class="ui-btn" aria-label="Start Level 1">L1</button>
+        <button id="btnLevel2" type="button" class="ui-btn" aria-label="Start Level 2">L2</button>
+        <button id="btnPause" type="button" class="ui-btn" aria-label="Pause or Resume game">Pause</button>
+        <button id="btnRestart" type="button" class="ui-btn" aria-label="Restart current level">Restart</button>
+        <button id="btnMute" type="button" class="ui-btn" aria-label="Toggle mute">Sound: On</button>
+        <label class="volume-wrap" aria-label="Master volume">
+          <span class="sr-only">Volume</span>
+          <input id="volumeSlider" type="range" min="0" max="100" value="50" aria-label="Volume slider" />
+        </label>
+        <button id="btnHelp" type="button" class="ui-btn" aria-label="Toggle instructions and settings">Help</button>
+      </div>
+
+      <section id="helpModal" class="help-modal hidden" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+        <div class="help-card">
+          <h2 id="helpTitle">G0535 Granary Anemometer — Controls &amp; Rules</h2>
+          <ul>
+            <li><strong>Move:</strong> A / D or Left / Right Arrows</li>
+            <li><strong>Jump:</strong> W / Up Arrow / Space (tap for short hop, hold for high jump)</li>
+            <li><strong>Rotate Rotor:</strong> Q (CCW) / E (CW) in 45° steps when near a tower</li>
+            <li><strong>Goal:</strong> Align each rotor with its blue chute intake arrow to equalize all wind gauges</li>
+            <li><strong>Move Budget:</strong> Exact matches refund <strong>+1 move</strong> (once per tower)</li>
+            <li><strong>Hazards:</strong> Avoid moving clogged auger hoppers (3 safety integrity hits max)</li>
+            <li><strong>Shortcuts:</strong> P / Esc = Pause, R = Restart, M = Mute, 1 / 2 = Level Select</li>
+          </ul>
+          <div class="help-actions">
+            <button id="btnContrast" type="button" class="ui-btn">High Contrast: Off</button>
+            <button id="btnCloseHelp" type="button" class="ui-btn primary">Resume</button>
+          </div>
+        </div>
+      </section>
     </div>
   </main>
   <script type="module" src="./src/main.js"></script>
