@@ -75,11 +75,18 @@ const helpModal = document.getElementById('helpModal');
 const btnCloseHelp = document.getElementById('btnCloseHelp');
 const btnContrast = document.getElementById('btnContrast');
 
+function syncPauseButton() {
+  if (btnPause) {
+    btnPause.textContent = gameState.state === GAME_STATES.PAUSED ? 'Resume' : 'Pause';
+  }
+}
+
 function syncAudioUI() {
   if (btnMute) btnMute.textContent = sound.muted ? 'Sound: Off' : 'Sound: On';
   if (volumeSlider) volumeSlider.value = String(Math.round(sound.volume * 100));
 }
 syncAudioUI();
+syncPauseButton();
 
 btnLevel1?.addEventListener('click', () => {
   sound.unlock();
@@ -98,6 +105,7 @@ btnLevel2?.addEventListener('click', () => {
 btnPause?.addEventListener('click', () => {
   sound.unlock();
   gameState.togglePause();
+  syncPauseButton();
   btnPause.blur();
 });
 
@@ -126,6 +134,7 @@ btnHelp?.addEventListener('click', () => {
   if (gameState.state === GAME_STATES.PLAYING) {
     gameState.togglePause();
   }
+  syncPauseButton();
   btnHelp.blur();
 });
 
@@ -134,6 +143,7 @@ btnCloseHelp?.addEventListener('click', () => {
   if (gameState.state === GAME_STATES.PAUSED) {
     gameState.togglePause();
   }
+  syncPauseButton();
   btnCloseHelp.blur();
 });
 
@@ -183,8 +193,20 @@ function update(dt) {
     return;
   }
 
-  if (input.pausePressed && (gameState.state === GAME_STATES.PLAYING || gameState.state === GAME_STATES.PAUSED)) {
-    gameState.togglePause();
+  if (input.pausePressed) {
+    if (helpModal && !helpModal.classList.contains('hidden')) {
+      helpModal.classList.add('hidden');
+      if (gameState.state === GAME_STATES.PAUSED) {
+        gameState.togglePause();
+      }
+      syncPauseButton();
+      input.endFrame();
+      return;
+    }
+    if (gameState.state === GAME_STATES.PLAYING || gameState.state === GAME_STATES.PAUSED) {
+      gameState.togglePause();
+      syncPauseButton();
+    }
   }
 
   if (input.restartPressed) {

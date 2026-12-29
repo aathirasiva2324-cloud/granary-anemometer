@@ -6,12 +6,14 @@ import { AnemometerTower } from '../src/entities/tower.js';
 import { CloggedAugerHopper } from '../src/entities/hopperHazard.js';
 import { PHYSICS, aabbIntersects, resolvePlatformCollisions } from '../src/systems/physics.js';
 import { TowerInteractionSystem } from '../src/systems/towerInteraction.js';
+import { ROTOR_STEPS } from '../src/entities/rotor.js';
 import {
   calculateTowerWindSpeed,
   evaluateWindPuzzle,
   getGaugeCondition,
   minMovesToMatch,
   validatePuzzleSolvability,
+  windSpeedAtStep,
 } from '../src/systems/windPuzzle.js';
 import { LEVEL_1_CONFIG } from '../src/levels/level1.js';
 import { LEVEL_2_CONFIG } from '../src/levels/level2.js';
@@ -130,6 +132,47 @@ test('WindParticleSystem and SoundEngine operate cleanly without DOM/AudioContex
   snd.setMuted(true);
   assert.equal(snd.volume, 0.4);
   assert.equal(snd.muted, true);
+});
+
+test('End-to-end optimal playthrough completes Level 1 and Level 2 to CAMPAIGN_VICTORY', () => {
+  const gs = new GameStateManager();
+  const sys = new TowerInteractionSystem();
+  gs.resetCampaign();
+
+  [LEVEL_1_CONFIG, LEVEL_2_CONFIG].forEach((cfg, idx) => {
+    const isFinal = idx === 1;
+    const lvl = loadLevel(cfg);
+    gs.startLevel(idx, cfg.moveBudget, false);
+    const p = new Player(lvl.playerSpawn.x, lvl.playerSpawn.y);
+
+    for (const tower of lvl.towers) {
+      // Position player in range of tower and rotate along shortest arc to targetWind
+      p.x = tower.x - p.width / 2;
+      p.y = tower.baseY - p.height;
+
+      let targetStep = 0;
+      for (let s = 0; s < ROTOR_STEPS; s++) {
+        if (windSpeedAtStep(tower, s) === tower.targetWind) {
+          targetStep = s;
+          break;
+        }
+      }
+      const cwDist = (targetStep - tower.rotor.stepIndex + ROTOR_STEPS) % ROTOR_STEPS;
+      const ccwDist = (tower.rotor.stepIndex - targetStep + ROTOR_STEPS) % ROTOR_STEPS;
+      const useCW = cwDist <= ccwDist;
+
+      let guard = 0;
+      while (!tower.isMatched && guard < 8) {
+        const res = sys.update(p, lvl.towers, { rotateCWPressed: useCW, rotateCCWPressed: !useCW }, gs);
+        assert.equal(res.rotatedTower, tower);
+        evaluateWindPuzzle(lvl.towers, res.rotatedTower, gs, p.integrity, isFinal);
+        guard += 1;
+      }
+      assert.equal(tower.isMatched, true);
+    }
+
+    assert.equal(gs.state, isFinal ? GAME_STATES.CAMPAIGN_VICTORY : GAME_STATES.LEVEL_COMPLETE);
+  });
 });
 
 console.log(`\nAll ${passed} test suites passed!`);
