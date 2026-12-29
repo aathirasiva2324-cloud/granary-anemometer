@@ -1,21 +1,8 @@
 import { ROTOR_STEPS } from '../entities/rotor.js';
 
 /**
- * Compute deterministic wind speed for a non-connected anemometer tower
- * based on its chute intake angle, base draft, gain, and current rotor angle.
- *
- * @param {import('../entities/tower.js').AnemometerTower} tower
- * @returns {number}
- */
-export function calculateTowerWindSpeed(tower) {
-  const rotorDeg = tower.rotor.getAngleDegrees();
-  const deltaRad = ((rotorDeg - tower.chuteAngleDeg) * Math.PI) / 180;
-  return Math.round(tower.baseWind + tower.gain * Math.cos(deltaRad));
-}
-
-/**
- * Compute wind speed for a tower at an arbitrary discrete step (0..7).
- * @param {import('../entities/tower.js').AnemometerTower} tower
+ * Compute deterministic wind speed for a non-connected tower at a discrete step (0..7).
+ * @param {{ baseWind: number, gain: number, chuteAngleDeg: number }} tower
  * @param {number} stepIndex
  * @returns {number}
  */
@@ -23,6 +10,47 @@ export function windSpeedAtStep(tower, stepIndex) {
   const deg = (((stepIndex % ROTOR_STEPS) + ROTOR_STEPS) % ROTOR_STEPS) * (360 / ROTOR_STEPS);
   const deltaRad = ((deg - tower.chuteAngleDeg) * Math.PI) / 180;
   return Math.round(tower.baseWind + tower.gain * Math.cos(deltaRad));
+}
+
+/**
+ * Compute deterministic wind speed for a non-connected anemometer tower
+ * at its current rotor step.
+ * @param {import('../entities/tower.js').AnemometerTower} tower
+ * @returns {number}
+ */
+export function calculateTowerWindSpeed(tower) {
+  return windSpeedAtStep(tower, tower.rotor.stepIndex);
+}
+
+/**
+ * Classify a tower's gauge condition relative to its target wind speed.
+ * @param {{ currentWind: number, targetWind: number }} tower
+ * @returns {'MATCHED' | 'CLOSE' | 'LOW' | 'HIGH'}
+ */
+export function getGaugeCondition(tower) {
+  const diff = tower.currentWind - tower.targetWind;
+  if (diff === 0) return 'MATCHED';
+  if (Math.abs(diff) <= 6) return 'CLOSE';
+  return diff < 0 ? 'LOW' : 'HIGH';
+}
+
+/**
+ * Compute equalization spread across all non-connected towers.
+ * @param {Array<{ currentWind: number, isMatched: boolean }>} towers
+ */
+export function getEqualizationSpread(towers) {
+  if (towers.length === 0) {
+    return { minWind: 0, maxWind: 0, spread: 0, matchedCount: 0 };
+  }
+  let minWind = Infinity;
+  let maxWind = -Infinity;
+  let matchedCount = 0;
+  for (const t of towers) {
+    if (t.currentWind < minWind) minWind = t.currentWind;
+    if (t.currentWind > maxWind) maxWind = t.currentWind;
+    if (t.isMatched) matchedCount += 1;
+  }
+  return { minWind, maxWind, spread: maxWind - minWind, matchedCount };
 }
 
 /**
@@ -47,15 +75,16 @@ export function minMovesToMatch(tower) {
 
 /**
  * Verify that a level's tower configuration is deterministically solvable
- * within the given move budget (accounting for exact-match 1-move refunds).
+ * within the given move budget by simulating optimal shortest-first tower ordering
+ * with exact-match +1 move refunds.
  *
  * @param {import('../entities/tower.js').AnemometerTower[]} towers
  * @param {number} moveBudget
  * @returns {{ solvable: boolean, minNetMoves: number, minRawMoves: number }}
  */
 export function validatePuzzleSolvability(towers, moveBudget) {
+  const distances = [];
   let minRawMoves = 0;
-  let refunds = 0;
 
   for (const tower of towers) {
     const d = minMovesToMatch(tower);
@@ -63,15 +92,23 @@ export function validatePuzzleSolvability(towers, moveBudget) {
       return { solvable: false, minNetMoves: Infinity, minRawMoves: Infinity };
     }
     if (d > 0) {
+      distances.push(d);
       minRawMoves += d;
-      refunds += 1;
     }
   }
 
-  const minNetMoves = Math.max(0, minRawMoves - refunds);
-  // Need at least 1 move available on the final step before its refund
-  const solvable = moveBudget >= minNetMoves + (refunds > 0 ? 1 : 0) || minRawMoves === 0;
-  return { solvable, minNetMoves, minRawMoves };
+  // Solve shortest-distance towers first to bank refunds early
+  distances.sort((a, b) => a - b);
+  let remaining = moveBudget;
+  for (const d of distances) {
+    if (remaining < d) {
+      return { solvable: false, minNetMoves: Math.max(0, minRawMoves - distances.length), minRawMoves };
+    }
+    remaining = remaining - d + 1; // +1 exact-match refund
+  }
+
+  const minNetMoves = Math.max(0, minRawMoves - distances.length);
+  return { solvable: true, minNetMoves, minRawMoves };
 }
 
 /**

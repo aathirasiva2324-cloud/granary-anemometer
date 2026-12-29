@@ -1,11 +1,23 @@
+import { getGaugeCondition } from '../systems/windPuzzle.js';
+
+const CONDITION_COLORS = {
+  MATCHED: '#4cd97b',
+  CLOSE: '#ffd166',
+  LOW: '#6cc4ee',
+  HIGH: '#e5534b',
+};
+
 /**
- * Renders industrial analog/digital wind-speed gauges and wind-stream indicators
- * for each non-connected anemometer tower.
+ * Renders industrial analog/digital wind-speed gauges with smooth needle interpolation,
+ * condition color coding, target zone tick, and wind-streamlines.
  */
 export function renderTowerGauge(ctx, tower, elapsed) {
   const gx = tower.x;
   const gy = tower.baseY - 82;
-  const radius = 18;
+  const radius = 19;
+  const condition = getGaugeCondition(tower);
+  const accentColor = CONDITION_COLORS[condition];
+  const displayVal = typeof tower.displayWind === 'number' ? tower.displayWind : tower.currentWind;
 
   ctx.save();
 
@@ -15,18 +27,28 @@ export function renderTowerGauge(ctx, tower, elapsed) {
   ctx.arc(gx, gy, radius, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.strokeStyle = tower.isMatched
-    ? '#4cd97b'
-    : tower.isSelected
-      ? '#ffd166'
-      : '#5b6d82';
-  ctx.lineWidth = tower.isMatched ? 2.5 : 1.8;
+  ctx.strokeStyle = tower.isSelected ? '#ffd166' : accentColor;
+  ctx.lineWidth = tower.isMatched || tower.isSelected ? 2.4 : 1.6;
   ctx.stroke();
 
-  // Needle angle mapped from wind speed (0..80 m/s -> -135..+135 deg)
-  const clamped = Math.max(0, Math.min(80, tower.currentWind));
+  // Scale arc (-135 deg to +135 deg)
+  const startArc = (-135 - 90) * (Math.PI / 180);
+  const endArc = (135 - 90) * (Math.PI / 180);
+  ctx.strokeStyle = 'rgba(139, 155, 176, 0.28)';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.arc(gx, gy, radius - 4, startArc, endArc);
+  ctx.stroke();
+
+  // Active value arc
+  const clamped = Math.max(0, Math.min(80, displayVal));
   const norm = clamped / 80;
   const needleAngle = (-135 + norm * 270 - 90) * (Math.PI / 180);
+  ctx.strokeStyle = accentColor;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.arc(gx, gy, radius - 4, startArc, needleAngle);
+  ctx.stroke();
 
   // Target tick mark on dial
   const targetNorm = Math.max(0, Math.min(80, tower.targetWind)) / 80;
@@ -34,32 +56,37 @@ export function renderTowerGauge(ctx, tower, elapsed) {
   ctx.strokeStyle = '#4cd97b';
   ctx.lineWidth = 2.5;
   ctx.beginPath();
-  ctx.moveTo(gx + Math.cos(targetAngle) * (radius - 6), gy + Math.sin(targetAngle) * (radius - 6));
+  ctx.moveTo(gx + Math.cos(targetAngle) * (radius - 7), gy + Math.sin(targetAngle) * (radius - 7));
   ctx.lineTo(gx + Math.cos(targetAngle) * (radius - 1), gy + Math.sin(targetAngle) * (radius - 1));
   ctx.stroke();
 
-  // Needle
-  ctx.strokeStyle = tower.isMatched ? '#4cd97b' : '#e5534b';
+  // Smoothly interpolated needle
+  ctx.strokeStyle = '#eef3f8';
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(gx, gy);
-  ctx.lineTo(gx + Math.cos(needleAngle) * (radius - 4), gy + Math.sin(needleAngle) * (radius - 4));
+  ctx.lineTo(gx + Math.cos(needleAngle) * (radius - 5), gy + Math.sin(needleAngle) * (radius - 5));
   ctx.stroke();
 
+  ctx.fillStyle = accentColor;
+  ctx.beginPath();
+  ctx.arc(gx, gy, 2.8, 0, Math.PI * 2);
+  ctx.fill();
+
   // Digital readout pill below gauge
-  ctx.fillStyle = 'rgba(13, 18, 25, 0.9)';
-  ctx.fillRect(gx - 32, gy + radius + 3, 64, 18);
+  ctx.fillStyle = 'rgba(13, 18, 25, 0.92)';
+  ctx.fillRect(gx - 34, gy + radius + 3, 68, 18);
   ctx.strokeStyle = tower.isMatched ? '#4cd97b' : '#3a4859';
   ctx.lineWidth = 1;
-  ctx.strokeRect(gx - 32, gy + radius + 3, 64, 18);
+  ctx.strokeRect(gx - 34, gy + radius + 3, 68, 18);
 
   ctx.textAlign = 'center';
   ctx.font = '700 11px "Segoe UI", sans-serif';
-  ctx.fillStyle = tower.isMatched ? '#4cd97b' : '#eef3f8';
+  ctx.fillStyle = accentColor;
   ctx.fillText(`${tower.currentWind}/${tower.targetWind}`, gx, gy + radius + 16);
 
   // Subtle animated wind-streamlines near rotor proportional to currentWind
-  const windAlpha = Math.min(0.55, 0.12 + (tower.currentWind / 80) * 0.4);
+  const windAlpha = Math.min(0.6, 0.14 + (tower.currentWind / 80) * 0.44);
   ctx.strokeStyle = tower.isMatched
     ? `rgba(76, 217, 123, ${windAlpha})`
     : `rgba(186, 214, 240, ${windAlpha})`;

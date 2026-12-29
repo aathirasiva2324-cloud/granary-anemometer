@@ -44,6 +44,7 @@ export class AnemometerTower {
     this.chuteAngleDeg = chuteAngleDeg;
     this.gain = gain;
     this.currentWind = baseWind;
+    this.displayWind = baseWind;
 
     this.isInRange = false;
     this.isSelected = false;
@@ -86,6 +87,12 @@ export class AnemometerTower {
   /** @param {number} dt */
   update(dt) {
     this.rotor.update(dt, this.currentWind);
+    const windDiff = this.currentWind - this.displayWind;
+    if (Math.abs(windDiff) < 0.05) {
+      this.displayWind = this.currentWind;
+    } else {
+      this.displayWind += windDiff * Math.min(1, 10 * dt);
+    }
     if (this.interactFlash > 0) {
       this.interactFlash = Math.max(0, this.interactFlash - dt);
     }
