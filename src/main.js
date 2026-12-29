@@ -1,5 +1,8 @@
 import { CANVAS_WIDTH, CANVAS_HEIGHT, PALETTE } from './core/config.js';
 import { GameLoop } from './core/gameLoop.js';
+import { GAME_STATES, GameStateManager } from './core/gameState.js';
+import { InputManager } from './core/input.js';
+import { Player } from './entities/player.js';
 
 const canvas = document.getElementById('gameCanvas');
 if (!(canvas instanceof HTMLCanvasElement)) {
@@ -11,25 +14,54 @@ if (!ctx) {
   throw new Error('Could not initialize 2D rendering context.');
 }
 
-// Enforce logical 1280x720 coordinate space
 canvas.width = CANVAS_WIDTH;
 canvas.height = CANVAS_HEIGHT;
 
+const gameState = new GameStateManager();
+const input = new InputManager();
+const player = new Player(120, 548);
+
 let elapsed = 0;
+
+function handleRestart() {
+  gameState.restartLevel();
+  player.reset();
+}
 
 function update(dt) {
   elapsed += dt;
+
+  if (gameState.state === GAME_STATES.TITLE) {
+    if (input.confirmPressed) {
+      gameState.startLevel(0, 12);
+      player.reset();
+    }
+    input.endFrame();
+    return;
+  }
+
+  if (input.pausePressed && (gameState.state === GAME_STATES.PLAYING || gameState.state === GAME_STATES.PAUSED)) {
+    gameState.togglePause();
+  }
+
+  if (input.restartPressed) {
+    handleRestart();
+  }
+
+  if (gameState.state === GAME_STATES.PLAYING) {
+    player.update(dt, input);
+  }
+
+  input.endFrame();
 }
 
-function render() {
-  // Background gradient
+function renderBackground() {
   const grad = ctx.createLinearGradient(0, 0, 0, CANVAS_HEIGHT);
   grad.addColorStop(0, PALETTE.bgDark);
   grad.addColorStop(1, PALETTE.bgMid);
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
-  // Subtle blueprint grid
   ctx.strokeStyle = 'rgba(139, 155, 176, 0.08)';
   ctx.lineWidth = 1;
   for (let x = 0; x <= CANVAS_WIDTH; x += 64) {
@@ -44,46 +76,117 @@ function render() {
     ctx.lineTo(CANVAS_WIDTH, y);
     ctx.stroke();
   }
+}
 
-  // Animated calibration anemometer emblem at center
+function renderTitleScreen() {
   const cx = CANVAS_WIDTH / 2;
-  const cy = CANVAS_HEIGHT / 2 - 20;
-  const angle = elapsed * 1.8;
+  const cy = CANVAS_HEIGHT / 2 - 40;
 
   ctx.save();
-  ctx.translate(cx, cy);
-  ctx.rotate(angle);
+  ctx.translate(cx, cy - 30);
+  ctx.rotate(elapsed * 1.5);
   ctx.strokeStyle = PALETTE.steelLight;
   ctx.lineWidth = 4;
   for (let i = 0; i < 3; i++) {
-    const armAngle = (i * Math.PI * 2) / 3;
-    const ax = Math.cos(armAngle) * 46;
-    const ay = Math.sin(armAngle) * 46;
+    const a = (i * Math.PI * 2) / 3;
+    const ax = Math.cos(a) * 42;
+    const ay = Math.sin(a) * 42;
     ctx.beginPath();
     ctx.moveTo(0, 0);
     ctx.lineTo(ax, ay);
     ctx.stroke();
-
     ctx.fillStyle = PALETTE.grainGold;
     ctx.beginPath();
-    ctx.arc(ax, ay, 10, 0, Math.PI * 2);
+    ctx.arc(ax, ay, 9, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.fillStyle = PALETTE.steelDark;
   ctx.beginPath();
-  ctx.arc(0, 0, 12, 0, Math.PI * 2);
+  ctx.arc(0, 0, 11, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 
-  // Title & engine status
   ctx.textAlign = 'center';
   ctx.fillStyle = PALETTE.textPrimary;
-  ctx.font = '700 32px "Segoe UI", sans-serif';
-  ctx.fillText('G0535 GRANARY ANEMOMETER', cx, cy + 100);
+  ctx.font = '700 40px "Segoe UI", sans-serif';
+  ctx.fillText('G0535 GRANARY ANEMOMETER', cx, cy + 70);
 
   ctx.fillStyle = PALETTE.textMuted;
-  ctx.font = '500 16px "Segoe UI", sans-serif';
-  ctx.fillText(`1280×720 16:9 Canvas Engine Ready  •  ${loop.fps} FPS`, cx, cy + 132);
+  ctx.font = '500 18px "Segoe UI", sans-serif';
+  ctx.fillText('Equalize silo-chute wind gauges within the move budget', cx, cy + 106);
+
+  const pulse = 0.65 + 0.35 * Math.sin(elapsed * 4);
+  ctx.fillStyle = `rgba(216, 166, 72, ${pulse})`;
+  ctx.font = '700 20px "Segoe UI", sans-serif';
+  ctx.fillText('PRESS ENTER OR SPACE TO START', cx, cy + 168);
+}
+
+function renderGameplay() {
+  // Temporary catwalk floor for Stage 03 movement verification
+  ctx.fillStyle = PALETTE.steelDark;
+  ctx.fillRect(0, 600, CANVAS_WIDTH, 120);
+  ctx.fillStyle = PALETTE.steelMid;
+  ctx.fillRect(0, 600, CANVAS_WIDTH, 6);
+
+  player.render(ctx);
+
+  // Top HUD Bar
+  ctx.fillStyle = 'rgba(13, 18, 25, 0.85)';
+  ctx.fillRect(0, 0, CANVAS_WIDTH, 54);
+  ctx.strokeStyle = 'rgba(139, 155, 176, 0.25)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(0, 54);
+  ctx.lineTo(CANVAS_WIDTH, 54);
+  ctx.stroke();
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = PALETTE.grainGold;
+  ctx.font = '700 16px "Segoe UI", sans-serif';
+  ctx.fillText(`STAGE 03  •  STATE: ${gameState.state}`, 24, 33);
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = PALETTE.textPrimary;
+  ctx.font = '600 16px "Segoe UI", sans-serif';
+  ctx.fillText(
+    `MOVES LEFT: ${gameState.movesRemaining} / ${gameState.movesMax}   |   REFUNDED: ${gameState.movesRefunded}`,
+    CANVAS_WIDTH / 2,
+    33
+  );
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = PALETTE.textMuted;
+  ctx.font = '500 14px "Segoe UI", sans-serif';
+  ctx.fillText(`[A/D or ←/→] Move   [P/ESC] Pause   [R] Restart   •   ${loop.fps} FPS`, CANVAS_WIDTH - 24, 33);
+}
+
+function renderPauseOverlay() {
+  ctx.fillStyle = 'rgba(8, 11, 16, 0.72)';
+  ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = PALETTE.textPrimary;
+  ctx.font = '700 38px "Segoe UI", sans-serif';
+  ctx.fillText('PAUSED', CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 - 20);
+
+  ctx.fillStyle = PALETTE.textMuted;
+  ctx.font = '500 18px "Segoe UI", sans-serif';
+  ctx.fillText('Press P or ESC to Resume   •   Press R to Restart', CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 + 24);
+}
+
+function render() {
+  renderBackground();
+
+  if (gameState.state === GAME_STATES.TITLE) {
+    renderTitleScreen();
+    return;
+  }
+
+  renderGameplay();
+
+  if (gameState.state === GAME_STATES.PAUSED) {
+    renderPauseOverlay();
+  }
 }
 
 const loop = new GameLoop(update, render);
