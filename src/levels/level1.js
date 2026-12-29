@@ -3,18 +3,18 @@ import { CANVAS_WIDTH, CANVAS_HEIGHT } from '../core/config.js';
 /**
  * Level 1: The First Wind
  * Controlled tutorial with 5 non-connected towers, target wind equalization (60 m/s),
- * tutorial instructions, and generous move budget with exact-match refunds.
+ * clear step-by-step tutorial guidance, and balanced move budget (8 moves, min net 3).
  */
 export const LEVEL_1_CONFIG = {
   id: 1,
   name: 'Level 1: The First Wind',
-  subtitle: 'Tutorial — Equalize all 5 non-connected silo-chute gauges to 60 m/s',
+  objective: 'Equalize all 5 gauges to 60 m/s',
   moveBudget: 8,
   playerSpawn: { x: 76, y: 564 },
   tutorialHints: [
-    '1. Move with [A/D] or [←/→] and jump onto catwalks with [W/↑/Space].',
-    '2. Approach any tower and press [Q] or [E] to rotate its rotor in 45° steps.',
-    '3. Equalize all 5 gauges to 60 m/s. Exact matches refund +1 move!',
+    '1. Move [A/D or ←/→] & Jump [W/↑/Space] onto catwalks to reach each tower.',
+    '2. Near a tower, press [Q] or [E] to align the rotor with the blue intake arrow.',
+    '3. Match all 5 gauges to 60 m/s! Exact matches refund +1 move.',
   ],
   layout: {
     silos: [
@@ -33,18 +33,18 @@ export const LEVEL_1_CONFIG = {
     ],
     platforms: [
       { x: 0, y: 616, width: CANVAS_WIDTH, height: CANVAS_HEIGHT - 616, isGround: true },
-      { x: 130, y: 500, width: 210, height: 18 },
-      { x: 430, y: 430, width: 220, height: 18 },
+      { x: 130, y: 524, width: 210, height: 18 },
+      { x: 430, y: 440, width: 220, height: 18 },
       { x: 740, y: 490, width: 210, height: 18 },
-      { x: 980, y: 390, width: 190, height: 18 },
+      { x: 980, y: 400, width: 190, height: 18 },
     ],
   },
   towers: [
-    { id: 'l1-t1', label: 'T1', x: 220, baseY: 500, height: 118, initialStep: 1, baseWind: 40, gain: 20, chuteAngleDeg: 0, targetWind: 60 },
+    { id: 'l1-t1', label: 'T1', x: 220, baseY: 524, height: 118, initialStep: 1, baseWind: 40, gain: 20, chuteAngleDeg: 0, targetWind: 60 },
     { id: 'l1-t2', label: 'T2', x: 390, baseY: 616, height: 130, initialStep: 4, baseWind: 40, gain: 20, chuteAngleDeg: 90, targetWind: 60 },
-    { id: 'l1-t3', label: 'T3', x: 540, baseY: 430, height: 118, initialStep: 3, baseWind: 40, gain: 20, chuteAngleDeg: 180, targetWind: 60 },
+    { id: 'l1-t3', label: 'T3', x: 540, baseY: 440, height: 118, initialStep: 3, baseWind: 40, gain: 20, chuteAngleDeg: 180, targetWind: 60 },
     { id: 'l1-t4', label: 'T4', x: 845, baseY: 490, height: 118, initialStep: 5, baseWind: 40, gain: 20, chuteAngleDeg: 135, targetWind: 60 },
-    { id: 'l1-t5', label: 'T5', x: 1075, baseY: 390, height: 118, initialStep: 7, baseWind: 40, gain: 20, chuteAngleDeg: 225, targetWind: 60 },
+    { id: 'l1-t5', label: 'T5', x: 1075, baseY: 400, height: 118, initialStep: 7, baseWind: 40, gain: 20, chuteAngleDeg: 225, targetWind: 60 },
   ],
   hazards: [],
 };

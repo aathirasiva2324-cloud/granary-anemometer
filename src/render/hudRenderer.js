@@ -52,14 +52,34 @@ export function renderHUD(ctx, { gameState, levelConfig, towers, playerIntegrity
   ctx.font = '500 13px "Segoe UI", sans-serif';
   ctx.fillText(`[Q/E] Rotate  [P] Pause  [R] Restart  •  ${fps} FPS`, CANVAS_WIDTH - 20, 24);
 
-  // Tutorial instruction card (Level 1)
+  // Objective pill (top-right under HUD)
+  if (gameState.state === GAME_STATES.PLAYING && levelConfig.objective) {
+    const objText = `OBJECTIVE: ${levelConfig.objective} (${matchedCount}/${towers.length})`;
+    ctx.font = '700 12px "Segoe UI", sans-serif';
+    const pillW = Math.max(250, ctx.measureText(objText).width + 24);
+    const px = CANVAS_WIDTH - pillW - 20;
+    const py = 64;
+    ctx.fillStyle = 'rgba(13, 18, 25, 0.84)';
+    ctx.fillRect(px, py, pillW, 26);
+    ctx.strokeStyle = matchedCount === towers.length ? PALETTE.signalGreen : 'rgba(108, 196, 238, 0.45)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(px, py, pillW, 26);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#dce4ee';
+    ctx.fillText(objText, px + pillW / 2, py + 17);
+  }
+
+  // Dynamic Tutorial instruction card (Level 1)
   if (gameState.state === GAME_STATES.PLAYING && levelConfig.tutorialHints?.length) {
+    const selectedTower = towers.find((t) => t.isSelected);
+    const activeStep = selectedTower && !selectedTower.isMatched ? 1 : matchedCount > 0 ? 2 : 0;
+
     const boxW = 540;
     const boxH = 22 + levelConfig.tutorialHints.length * 19;
-    const bx = 24;
-    const by = 66;
+    const bx = 20;
+    const by = 64;
 
-    ctx.fillStyle = 'rgba(13, 18, 25, 0.78)';
+    ctx.fillStyle = 'rgba(13, 18, 25, 0.84)';
     ctx.fillRect(bx, by, boxW, boxH);
     ctx.strokeStyle = 'rgba(216, 166, 72, 0.45)';
     ctx.lineWidth = 1;
@@ -68,8 +88,9 @@ export function renderHUD(ctx, { gameState, levelConfig, towers, playerIntegrity
     ctx.textAlign = 'left';
     ctx.font = '500 13px "Segoe UI", sans-serif';
     levelConfig.tutorialHints.forEach((hint, i) => {
-      ctx.fillStyle = i === 2 ? '#4cd97b' : '#dce4ee';
-      ctx.fillText(hint, bx + 12, by + 20 + i * 19);
+      const isCurrent = i === activeStep;
+      ctx.fillStyle = isCurrent ? '#ffd166' : i === 2 && matchedCount > 0 ? '#4cd97b' : '#9aa8b8';
+      ctx.fillText(isCurrent ? `▶ ${hint}` : `   ${hint}`, bx + 12, by + 20 + i * 19);
     });
   }
 
