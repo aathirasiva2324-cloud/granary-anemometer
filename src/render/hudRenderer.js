@@ -109,7 +109,7 @@ export function renderHUD(ctx, { gameState, levelConfig, towers, playerIntegrity
 
   // Level Complete overlay
   if (gameState.state === GAME_STATES.LEVEL_COMPLETE) {
-    ctx.fillStyle = 'rgba(8, 16, 12, 0.82)';
+    ctx.fillStyle = 'rgba(8, 16, 12, 0.84)';
     ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
     ctx.textAlign = 'center';
     ctx.fillStyle = PALETTE.signalGreen;
@@ -135,33 +135,80 @@ export function renderHUD(ctx, { gameState, levelConfig, towers, playerIntegrity
       );
       ctx.fillStyle = PALETTE.grainGold;
       ctx.font = '700 22px "Segoe UI", sans-serif';
-      ctx.fillText(`LEVEL SCORE: ${b.levelScore}   •   TOTAL: ${b.totalScore}`, CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 + 52);
+      ctx.fillText(`LEVEL SCORE: ${b.levelScore}   •   CAMPAIGN TOTAL: ${b.totalScore}`, CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 + 52);
     }
 
     ctx.fillStyle = PALETTE.textPrimary;
     ctx.font = '700 18px "Segoe UI", sans-serif';
     ctx.fillText(
-      hasNextLevel ? 'Press ENTER or SPACE for Next Level   •   Press R to Replay' : 'Press R to Replay',
+      hasNextLevel ? 'Press ENTER or SPACE for Level 2   •   Press R to Replay' : 'Press R to Replay',
       CANVAS_WIDTH / 2,
       CANVAS_HEIGHT / 2 + 96
     );
   }
 
+  // Campaign Victory overlay
+  if (gameState.state === GAME_STATES.CAMPAIGN_VICTORY) {
+    ctx.fillStyle = 'rgba(7, 15, 13, 0.88)';
+    ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+    ctx.textAlign = 'center';
+
+    ctx.fillStyle = PALETTE.grainGold;
+    ctx.font = '700 16px "Segoe UI", sans-serif';
+    ctx.fillText('G0535 GRANARY ANEMOMETER', CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 - 112);
+
+    ctx.fillStyle = PALETTE.signalGreen;
+    ctx.font = '700 42px "Segoe UI", sans-serif';
+    ctx.fillText('CAMPAIGN COMPLETE!', CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 - 68);
+
+    ctx.fillStyle = PALETTE.textPrimary;
+    ctx.font = '600 18px "Segoe UI", sans-serif';
+    ctx.fillText(
+      'Both granary sectors stabilized and all wind-speed gauges equalized.',
+      CANVAS_WIDTH / 2,
+      CANVAS_HEIGHT / 2 - 28
+    );
+
+    ctx.fillStyle = '#b9c7d6';
+    ctx.font = '500 16px "Segoe UI", sans-serif';
+    ctx.fillText(
+      `Total Moves Used: ${gameState.totalMovesUsed}   •   Total Refunds: +${gameState.totalMovesRefunded}`,
+      CANVAS_WIDTH / 2,
+      CANVAS_HEIGHT / 2 + 10
+    );
+
+    ctx.fillStyle = PALETTE.grainGold;
+    ctx.font = '700 26px "Segoe UI", sans-serif';
+    ctx.fillText(
+      `FINAL SCORE: ${gameState.totalScore}   •   BEST: ${gameState.bestScore}`,
+      CANVAS_WIDTH / 2,
+      CANVAS_HEIGHT / 2 + 54
+    );
+
+    ctx.fillStyle = PALETTE.textPrimary;
+    ctx.font = '700 18px "Segoe UI", sans-serif';
+    ctx.fillText('Press ENTER / SPACE to Play Again   •   Press R to Replay Level 2', CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 + 104);
+  }
+
   // Game Over overlay
   if (gameState.state === GAME_STATES.GAME_OVER) {
-    ctx.fillStyle = 'rgba(20, 8, 10, 0.8)';
+    ctx.fillStyle = 'rgba(20, 8, 10, 0.84)';
     ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
     ctx.textAlign = 'center';
     ctx.fillStyle = PALETTE.signalRed;
     ctx.font = '700 40px "Segoe UI", sans-serif';
-    ctx.fillText('SHIFT HALTED', CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 - 32);
+    ctx.fillText('SHIFT HALTED', CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 - 44);
 
     ctx.fillStyle = PALETTE.textPrimary;
     ctx.font = '500 18px "Segoe UI", sans-serif';
-    ctx.fillText(gameState.statusMessage, CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 + 12);
+    ctx.fillText(gameState.statusMessage, CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2);
+
+    ctx.fillStyle = '#b9c7d6';
+    ctx.font = '500 15px "Segoe UI", sans-serif';
+    ctx.fillText(`Gauges Equalized: ${matchedCount}/${towers.length}   •   Moves Used: ${gameState.movesUsed}`, CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 + 32);
 
     ctx.fillStyle = PALETTE.grainGold;
     ctx.font = '700 18px "Segoe UI", sans-serif';
-    ctx.fillText('Press R to Restart Level', CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 + 54);
+    ctx.fillText('Press R or ENTER to Retry Level', CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 + 74);
   }
 }

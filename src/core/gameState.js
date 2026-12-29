@@ -1,5 +1,5 @@
 /**
- * Game state constants, move-budget rules, hazard tracking, and scoring manager.
+ * Game state constants, campaign progression, move-budget rules, and scoring manager.
  */
 export const GAME_STATES = Object.freeze({
   TITLE: 'TITLE',
@@ -7,7 +7,32 @@ export const GAME_STATES = Object.freeze({
   PAUSED: 'PAUSED',
   LEVEL_COMPLETE: 'LEVEL_COMPLETE',
   GAME_OVER: 'GAME_OVER',
+  CAMPAIGN_VICTORY: 'CAMPAIGN_VICTORY',
 });
+
+const BEST_SCORE_KEY = 'g0535_granary_best_score';
+
+function loadBestScore() {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const val = Number(localStorage.getItem(BEST_SCORE_KEY));
+      return Number.isFinite(val) && val > 0 ? val : 0;
+    }
+  } catch {
+    // Ignore storage access errors in restricted environments
+  }
+  return 0;
+}
+
+function saveBestScore(score) {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(BEST_SCORE_KEY, String(score));
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+}
 
 export class GameStateManager {
   constructor() {
@@ -20,19 +45,37 @@ export class GameStateManager {
     this.hazardHits = 0;
     this.levelScore = 0;
     this.totalScore = 0;
+    this.scoreBeforeLevel = 0;
+    this.bestScore = loadBestScore();
+    this.totalMovesUsed = 0;
+    this.totalMovesRefunded = 0;
     this.lastBreakdown = null;
     this.statusMessage = 'Equalize all silo anemometer gauges to target wind speed.';
+  }
+
+  /** Reset campaign-wide totals for a fresh run from Level 1. */
+  resetCampaign() {
+    this.totalScore = 0;
+    this.scoreBeforeLevel = 0;
+    this.totalMovesUsed = 0;
+    this.totalMovesRefunded = 0;
+    this.currentLevelIndex = 0;
   }
 
   /**
    * Initialize state for starting or restarting a level.
    * @param {number} levelIndex
    * @param {number} moveBudget
+   * @param {boolean} [isRetry=false]
    */
-  startLevel(levelIndex = this.currentLevelIndex, moveBudget = this.movesMax) {
-    if (levelIndex === 0 && this.state === GAME_STATES.TITLE) {
-      this.totalScore = 0;
+  startLevel(levelIndex = this.currentLevelIndex, moveBudget = this.movesMax, isRetry = false) {
+    if (isRetry) {
+      // Restore score to pre-level baseline so retries cannot farm points
+      this.totalScore = this.scoreBeforeLevel;
+    } else {
+      this.scoreBeforeLevel = this.totalScore;
     }
+
     this.currentLevelIndex = levelIndex;
     this.movesMax = moveBudget;
     this.movesRemaining = moveBudget;
@@ -43,6 +86,11 @@ export class GameStateManager {
     this.lastBreakdown = null;
     this.state = GAME_STATES.PLAYING;
     this.statusMessage = 'Approach any tower and press Q/E to align rotor.';
+  }
+
+  /** Transition back to TITLE screen. */
+  returnToTitle() {
+    this.state = GAME_STATES.TITLE;
   }
 
   /** Toggle between PLAYING and PAUSED states. */
@@ -56,7 +104,7 @@ export class GameStateManager {
 
   /** Restart the current level with full move budget. */
   restartLevel() {
-    this.startLevel(this.currentLevelIndex, this.movesMax);
+    this.startLevel(this.currentLevelIndex, this.movesMax, true);
   }
 
   /**
@@ -86,10 +134,11 @@ export class GameStateManager {
   }
 
   /**
-   * Compute level score breakdown and transition to LEVEL_COMPLETE.
+   * Compute level score breakdown and transition to LEVEL_COMPLETE or CAMPAIGN_VICTORY.
    * @param {number} [playerIntegrity=3]
+   * @param {boolean} [isFinalLevel=false]
    */
-  completeLevel(playerIntegrity = 3) {
+  completeLevel(playerIntegrity = 3, isFinalLevel = false) {
     const baseBonus = (this.currentLevelIndex + 1) * 1000;
     const efficiencyBonus = this.movesRemaining * 150;
     const refundBonus = this.movesRefunded * 100;
@@ -97,6 +146,14 @@ export class GameStateManager {
 
     this.levelScore = baseBonus + efficiencyBonus + refundBonus + safetyBonus;
     this.totalScore += this.levelScore;
+    this.totalMovesUsed += this.movesUsed;
+    this.totalMovesRefunded += this.movesRefunded;
+
+    if (this.totalScore > this.bestScore) {
+      this.bestScore = this.totalScore;
+      saveBestScore(this.bestScore);
+    }
+
     this.lastBreakdown = {
       baseBonus,
       efficiencyBonus,
@@ -104,8 +161,9 @@ export class GameStateManager {
       safetyBonus,
       levelScore: this.levelScore,
       totalScore: this.totalScore,
+      bestScore: this.bestScore,
     };
-    this.state = GAME_STATES.LEVEL_COMPLETE;
+    this.state = isFinalLevel ? GAME_STATES.CAMPAIGN_VICTORY : GAME_STATES.LEVEL_COMPLETE;
   }
 
   /** Transition to GAME_OVER with explicit failure reason. */

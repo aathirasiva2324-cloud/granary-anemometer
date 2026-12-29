@@ -36,23 +36,36 @@ const player = new Player();
 
 let activeLevel = null;
 let elapsed = 0;
+let transitionAlpha = 0;
 
-function startLevelByIndex(index) {
+function startLevelByIndex(index, isRetry = false) {
   const config = LEVELS[index];
   activeLevel = loadLevel(config);
-  gameState.startLevel(index, config.moveBudget);
+  gameState.startLevel(index, config.moveBudget, isRetry);
   player.reset(activeLevel.playerSpawn.x, activeLevel.playerSpawn.y);
-  evaluateWindPuzzle(activeLevel.towers, null, gameState);
+  evaluateWindPuzzle(
+    activeLevel.towers,
+    null,
+    gameState,
+    player.integrity,
+    index === LEVELS.length - 1
+  );
+  transitionAlpha = 0.85;
 }
 
 startLevelByIndex(0);
-gameState.state = GAME_STATES.TITLE;
+gameState.returnToTitle();
+transitionAlpha = 0;
 
 function update(dt) {
   elapsed += dt;
+  if (transitionAlpha > 0) {
+    transitionAlpha = Math.max(0, transitionAlpha - dt * 2.4);
+  }
 
   if (gameState.state === GAME_STATES.TITLE) {
     if (input.confirmPressed) {
+      gameState.resetCampaign();
       startLevelByIndex(0);
     }
     input.endFrame();
@@ -64,7 +77,7 @@ function update(dt) {
   }
 
   if (input.restartPressed) {
-    startLevelByIndex(gameState.currentLevelIndex);
+    startLevelByIndex(gameState.currentLevelIndex, true);
     input.endFrame();
     return;
   }
@@ -72,8 +85,21 @@ function update(dt) {
   if (gameState.state === GAME_STATES.LEVEL_COMPLETE && input.confirmPressed) {
     const nextIdx = gameState.currentLevelIndex + 1;
     if (nextIdx < LEVELS.length) {
-      startLevelByIndex(nextIdx);
+      startLevelByIndex(nextIdx, false);
     }
+    input.endFrame();
+    return;
+  }
+
+  if (gameState.state === GAME_STATES.CAMPAIGN_VICTORY && input.confirmPressed) {
+    gameState.resetCampaign();
+    startLevelByIndex(0, false);
+    input.endFrame();
+    return;
+  }
+
+  if (gameState.state === GAME_STATES.GAME_OVER && input.confirmPressed) {
+    startLevelByIndex(gameState.currentLevelIndex, true);
     input.endFrame();
     return;
   }
@@ -83,7 +109,13 @@ function update(dt) {
     player.update(dt, input, activeLevel.layout.platforms);
     const { rotatedTower } = towerInteraction.update(player, activeLevel.towers, input, gameState);
     if (rotatedTower) {
-      evaluateWindPuzzle(activeLevel.towers, rotatedTower, gameState, player.integrity);
+      evaluateWindPuzzle(
+        activeLevel.towers,
+        rotatedTower,
+        gameState,
+        player.integrity,
+        gameState.currentLevelIndex === LEVELS.length - 1
+      );
     }
     for (const tower of activeLevel.towers) {
       tower.update(dt);
@@ -202,6 +234,11 @@ function render() {
     fps: loop.fps,
     hasNextLevel: gameState.currentLevelIndex + 1 < LEVELS.length,
   });
+
+  if (transitionAlpha > 0) {
+    ctx.fillStyle = `rgba(9, 12, 16, ${transitionAlpha})`;
+    ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+  }
 }
 
 const loop = new GameLoop(update, render);
