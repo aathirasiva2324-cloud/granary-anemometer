@@ -132,6 +132,10 @@ test('WindParticleSystem and SoundEngine operate cleanly without DOM/AudioContex
   snd.setMuted(true);
   assert.equal(snd.volume, 0.4);
   assert.equal(snd.muted, true);
+  assert.equal(typeof snd.playWindCorrected, 'function');
+  assert.equal(typeof snd.playDoorOpen, 'function');
+  snd.playWindCorrected();
+  snd.playDoorOpen();
 });
 
 test('ExitDoor stays locked until all gauges match, then opens for player entry', () => {

@@ -155,6 +155,19 @@ export class SoundEngine {
     this._playTone({ freq: 659.25, duration: 0.18, type: 'triangle', gain: 0.2, delay: 0.08 });
   }
 
+  /** Distinct chime played whenever a tower's wind speed is corrected to its target. */
+  playWindCorrected() {
+    this._playTone({ freq: 523.25, duration: 0.11, type: 'triangle', gain: 0.18, delay: 0 });
+    this._playTone({ freq: 659.25, duration: 0.12, type: 'triangle', gain: 0.18, delay: 0.07 });
+    this._playTone({ freq: 783.99, duration: 0.2, type: 'sine', gain: 0.22, delay: 0.14 });
+  }
+
+  /** Pneumatic latch chime when the sector exit door unlocks and slides open. */
+  playDoorOpen() {
+    this._playTone({ freq: 240, endFreq: 480, duration: 0.18, type: 'sine', gain: 0.18, delay: 0 });
+    this._playTone({ freq: 783.99, duration: 0.22, type: 'triangle', gain: 0.18, delay: 0.12 });
+  }
+
   playHazardHit() {
     this._playTone({ freq: 150, endFreq: 72, duration: 0.22, type: 'sawtooth', gain: 0.2 });
   }

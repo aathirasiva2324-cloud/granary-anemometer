@@ -371,9 +371,9 @@ function update(dt) {
       sound.playJump();
     }
 
-    const prevRefunded = gameState.movesRefunded;
     const { rotatedTower } = towerInteraction.update(player, activeLevel.towers, input, gameState);
     if (rotatedTower) {
+      const wasTowerMatched = rotatedTower.isMatched;
       sound.playRotate();
       evaluateWindPuzzle(
         activeLevel.towers,
@@ -383,14 +383,14 @@ function update(dt) {
         gameState.currentLevelIndex === LEVELS.length - 1,
         Boolean(activeLevel.exitDoor)
       );
-      if (gameState.movesRefunded > prevRefunded) {
-        sound.playExactMatch();
+      if (!wasTowerMatched && rotatedTower.isMatched) {
+        sound.playWindCorrected();
       }
       if (activeLevel.exitDoor) {
         const allMatched = activeLevel.towers.every((t) => t.isMatched);
         if (allMatched && !activeLevel.exitDoor.isOpen) {
           activeLevel.exitDoor.setOpen(true);
-          sound.playExactMatch();
+          sound.playDoorOpen();
         }
       }
       if (gameState.state === GAME_STATES.LEVEL_COMPLETE || gameState.state === GAME_STATES.CAMPAIGN_VICTORY) {
