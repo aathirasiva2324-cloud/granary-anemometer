@@ -37,6 +37,7 @@ const windParticles = new WindParticleSystem();
 const towerInteraction = new TowerInteractionSystem();
 const player = new Player();
 const sound = new SoundEngine();
+sound.bindAutoUnlock();
 
 let activeLevel = null;
 let elapsed = 0;
@@ -125,6 +126,7 @@ function startLevelByIndex(index, isRetry = false) {
   );
   transitionAlpha = 0.85;
   sound.startAmbience();
+  sound.startMusic();
   syncUI();
 }
 
@@ -144,6 +146,7 @@ syncUI();
 // Main Menu button handlers
 btnStartGame?.addEventListener('click', () => {
   sound.unlock();
+  sound.playClick();
   gameState.resetCampaign();
   startLevelByIndex(0, false);
   btnStartGame.blur();
@@ -152,6 +155,7 @@ btnStartGame?.addEventListener('click', () => {
 btnMenuLevel2?.addEventListener('click', () => {
   if (!gameState.level2Unlocked) return;
   sound.unlock();
+  sound.playClick();
   gameState.resetCampaign();
   startLevelByIndex(1, false);
   btnMenuLevel2.blur();
@@ -159,12 +163,14 @@ btnMenuLevel2?.addEventListener('click', () => {
 
 btnHowToPlay?.addEventListener('click', () => {
   sound.unlock();
+  sound.playClick();
   helpModal?.classList.remove('hidden');
   btnHowToPlay.blur();
 });
 
 btnSettings?.addEventListener('click', () => {
   sound.unlock();
+  sound.playClick();
   settingsModal?.classList.remove('hidden');
   btnSettings.blur();
 });
@@ -172,12 +178,14 @@ btnSettings?.addEventListener('click', () => {
 // Toolbar button handlers
 btnMenu?.addEventListener('click', () => {
   sound.unlock();
+  sound.playClick();
   returnToMainMenu();
   btnMenu.blur();
 });
 
 btnLevel1?.addEventListener('click', () => {
   sound.unlock();
+  sound.playClick();
   gameState.resetCampaign();
   startLevelByIndex(0, false);
   btnLevel1.blur();
@@ -186,6 +194,7 @@ btnLevel1?.addEventListener('click', () => {
 btnLevel2?.addEventListener('click', () => {
   if (!gameState.level2Unlocked) return;
   sound.unlock();
+  sound.playClick();
   gameState.resetCampaign();
   startLevelByIndex(1, false);
   btnLevel2.blur();
@@ -193,6 +202,7 @@ btnLevel2?.addEventListener('click', () => {
 
 btnPause?.addEventListener('click', () => {
   sound.unlock();
+  sound.playClick();
   gameState.togglePause();
   syncUI();
   btnPause.blur();
@@ -200,6 +210,7 @@ btnPause?.addEventListener('click', () => {
 
 btnRestart?.addEventListener('click', () => {
   sound.unlock();
+  sound.playClick();
   if (gameState.state !== GAME_STATES.TITLE) {
     startLevelByIndex(gameState.currentLevelIndex, true);
   }
@@ -232,6 +243,7 @@ volumeSlider?.addEventListener('input', (e) => handleVolumeChange(e.target.value
 settingsVolume?.addEventListener('input', (e) => handleVolumeChange(e.target.value));
 
 btnHelp?.addEventListener('click', () => {
+  sound.playClick();
   helpModal?.classList.toggle('hidden');
   if (gameState.state === GAME_STATES.PLAYING) {
     gameState.togglePause();
@@ -241,6 +253,7 @@ btnHelp?.addEventListener('click', () => {
 });
 
 btnCloseHelp?.addEventListener('click', () => {
+  sound.playClick();
   helpModal?.classList.add('hidden');
   if (gameState.state === GAME_STATES.PAUSED) {
     gameState.togglePause();
@@ -250,11 +263,13 @@ btnCloseHelp?.addEventListener('click', () => {
 });
 
 btnCloseSettings?.addEventListener('click', () => {
+  sound.playClick();
   settingsModal?.classList.add('hidden');
   btnCloseSettings.blur();
 });
 
 btnContrast?.addEventListener('click', () => {
+  sound.playClick();
   const enabled = stageFrame?.classList.toggle('high-contrast');
   if (btnContrast) {
     btnContrast.textContent = enabled ? 'High Contrast: On' : 'High Contrast: Off';
