@@ -3,6 +3,8 @@ import { GameLoop } from './core/gameLoop.js';
 import { GAME_STATES, GameStateManager } from './core/gameState.js';
 import { InputManager } from './core/input.js';
 import { Player } from './entities/player.js';
+import { EnvironmentRenderer } from './render/environment.js';
+import { DEFAULT_GRANARY_LAYOUT } from './levels/levelLayout.js';
 
 const canvas = document.getElementById('gameCanvas');
 if (!(canvas instanceof HTMLCanvasElement)) {
@@ -19,7 +21,8 @@ canvas.height = CANVAS_HEIGHT;
 
 const gameState = new GameStateManager();
 const input = new InputManager();
-const player = new Player(120, 548);
+const environment = new EnvironmentRenderer();
+const player = new Player(120, 564);
 
 let elapsed = 0;
 
@@ -49,6 +52,7 @@ function update(dt) {
   }
 
   if (gameState.state === GAME_STATES.PLAYING) {
+    environment.update(dt);
     player.update(dt, input);
   }
 
@@ -122,11 +126,7 @@ function renderTitleScreen() {
 }
 
 function renderGameplay() {
-  // Temporary catwalk floor for Stage 03 movement verification
-  ctx.fillStyle = PALETTE.steelDark;
-  ctx.fillRect(0, 600, CANVAS_WIDTH, 120);
-  ctx.fillStyle = PALETTE.steelMid;
-  ctx.fillRect(0, 600, CANVAS_WIDTH, 6);
+  environment.render(ctx, DEFAULT_GRANARY_LAYOUT, elapsed);
 
   player.render(ctx);
 
@@ -143,7 +143,7 @@ function renderGameplay() {
   ctx.textAlign = 'left';
   ctx.fillStyle = PALETTE.grainGold;
   ctx.font = '700 16px "Segoe UI", sans-serif';
-  ctx.fillText(`STAGE 03  •  STATE: ${gameState.state}`, 24, 33);
+  ctx.fillText(`STAGE 04  •  STATE: ${gameState.state}`, 24, 33);
 
   ctx.textAlign = 'center';
   ctx.fillStyle = PALETTE.textPrimary;
