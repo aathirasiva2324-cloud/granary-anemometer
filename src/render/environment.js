@@ -6,6 +6,8 @@ import { CANVAS_WIDTH, CANVAS_HEIGHT } from '../core/config.js';
  */
 export class EnvironmentRenderer {
   constructor() {
+    this._cachedLayout = null;
+    this._staticCanvas = null;
     this.motes = Array.from({ length: 42 }, (_, i) => ({
       x: (i * 197) % CANVAS_WIDTH,
       y: 70 + ((i * 131) % (CANVAS_HEIGHT - 160)),
@@ -14,6 +16,30 @@ export class EnvironmentRenderer {
       speedY: -4 + (i % 3) * 3,
       alpha: 0.15 + (i % 4) * 0.08,
     }));
+  }
+
+  /** Build or reuse offscreen static layer for backdrop, windows, trusses, silos, and platforms. */
+  _ensureStaticCache(layout) {
+    if (typeof document === 'undefined') return null;
+    if (this._cachedLayout === layout && this._staticCanvas) {
+      return this._staticCanvas;
+    }
+
+    const offscreen = this._staticCanvas || document.createElement('canvas');
+    offscreen.width = CANVAS_WIDTH;
+    offscreen.height = CANVAS_HEIGHT;
+    const octx = offscreen.getContext('2d');
+    if (!octx) return null;
+
+    this._drawBackdrop(octx);
+    this._drawClerestoryWindows(octx);
+    this._drawStructuralTrusses(octx);
+    this._drawSilos(octx, layout.silos || []);
+    this._drawPlatforms(octx, layout.platforms || []);
+
+    this._cachedLayout = layout;
+    this._staticCanvas = offscreen;
+    return offscreen;
   }
 
   /** @param {number} dt */
@@ -34,12 +60,17 @@ export class EnvironmentRenderer {
    * @param {number} elapsed
    */
   render(ctx, layout, elapsed) {
-    this._drawBackdrop(ctx);
-    this._drawClerestoryWindows(ctx);
-    this._drawStructuralTrusses(ctx);
-    this._drawSilos(ctx, layout.silos || []);
+    const cached = this._ensureStaticCache(layout);
+    if (cached) {
+      ctx.drawImage(cached, 0, 0);
+    } else {
+      this._drawBackdrop(ctx);
+      this._drawClerestoryWindows(ctx);
+      this._drawStructuralTrusses(ctx);
+      this._drawSilos(ctx, layout.silos || []);
+      this._drawPlatforms(ctx, layout.platforms || []);
+    }
     this._drawChutes(ctx, layout.chutes || [], elapsed);
-    this._drawPlatforms(ctx, layout.platforms || []);
     this._drawDustMotes(ctx);
   }
 

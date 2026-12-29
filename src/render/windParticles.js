@@ -1,6 +1,6 @@
 /**
  * Pooled wind-particle system rendering directional airflow streams around towers
- * proportional to each tower's wind speed and match state.
+ * using O(1) ring-buffer allocation and batched path rendering.
  */
 export class WindParticleSystem {
   constructor(maxParticles = 75) {
@@ -14,6 +14,7 @@ export class WindParticleSystem {
       maxLife: 1,
       matched: false,
     }));
+    this._cursor = 0;
     this.spawnTimer = 0;
   }
 
@@ -30,7 +31,8 @@ export class WindParticleSystem {
       }
     }
 
-    for (const p of this.particles) {
+    for (let i = 0; i < this.particles.length; i++) {
+      const p = this.particles[i];
       if (!p.active) continue;
       p.x += p.vx * dt;
       p.y += p.vy * dt;
@@ -42,7 +44,16 @@ export class WindParticleSystem {
   }
 
   _spawnForTower(tower) {
-    const slot = this.particles.find((p) => !p.active);
+    const len = this.particles.length;
+    let slot = null;
+    for (let i = 0; i < len; i++) {
+      const idx = (this._cursor + i) % len;
+      if (!this.particles[idx].active) {
+        slot = this.particles[idx];
+        this._cursor = (idx + 1) % len;
+        break;
+      }
+    }
     if (!slot) return;
 
     const speed = 45 + tower.currentWind * 1.4;
@@ -61,17 +72,29 @@ export class WindParticleSystem {
   render(ctx) {
     ctx.save();
     ctx.lineWidth = 1.6;
-    for (const p of this.particles) {
-      if (!p.active) continue;
-      const alpha = (p.life / p.maxLife) * 0.55;
-      ctx.strokeStyle = p.matched
-        ? `rgba(76, 217, 123, ${alpha})`
-        : `rgba(148, 210, 245, ${alpha})`;
-      ctx.beginPath();
+
+    // Batch unmatched particles into 1 stroke call
+    ctx.strokeStyle = 'rgba(148, 210, 245, 0.42)';
+    ctx.beginPath();
+    for (let i = 0; i < this.particles.length; i++) {
+      const p = this.particles[i];
+      if (!p.active || p.matched) continue;
       ctx.moveTo(p.x, p.y);
       ctx.lineTo(p.x - p.vx * 0.08, p.y - p.vy * 0.08);
-      ctx.stroke();
     }
+    ctx.stroke();
+
+    // Batch matched particles into 1 stroke call
+    ctx.strokeStyle = 'rgba(76, 217, 123, 0.48)';
+    ctx.beginPath();
+    for (let i = 0; i < this.particles.length; i++) {
+      const p = this.particles[i];
+      if (!p.active || !p.matched) continue;
+      ctx.moveTo(p.x, p.y);
+      ctx.lineTo(p.x - p.vx * 0.08, p.y - p.vy * 0.08);
+    }
+    ctx.stroke();
+
     ctx.restore();
   }
 }
