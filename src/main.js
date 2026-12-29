@@ -53,7 +53,7 @@ function update(dt) {
 
   if (gameState.state === GAME_STATES.PLAYING) {
     environment.update(dt);
-    player.update(dt, input);
+    player.update(dt, input, DEFAULT_GRANARY_LAYOUT.platforms);
   }
 
   input.endFrame();
@@ -143,7 +143,7 @@ function renderGameplay() {
   ctx.textAlign = 'left';
   ctx.fillStyle = PALETTE.grainGold;
   ctx.font = '700 16px "Segoe UI", sans-serif';
-  ctx.fillText(`STAGE 04  •  STATE: ${gameState.state}`, 24, 33);
+  ctx.fillText(`STAGE 05  •  STATE: ${gameState.state}`, 24, 33);
 
   ctx.textAlign = 'center';
   ctx.fillStyle = PALETTE.textPrimary;
@@ -157,7 +157,7 @@ function renderGameplay() {
   ctx.textAlign = 'right';
   ctx.fillStyle = PALETTE.textMuted;
   ctx.font = '500 14px "Segoe UI", sans-serif';
-  ctx.fillText(`[A/D or ←/→] Move   [P/ESC] Pause   [R] Restart   •   ${loop.fps} FPS`, CANVAS_WIDTH - 24, 33);
+  ctx.fillText(`[A/D] Move  [W/Space] Jump  [P] Pause  [R] Restart  •  ${loop.fps} FPS`, CANVAS_WIDTH - 24, 33);
 }
 
 function renderPauseOverlay() {

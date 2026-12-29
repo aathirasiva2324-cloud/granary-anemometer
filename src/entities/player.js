@@ -1,14 +1,16 @@
-import { CANVAS_WIDTH, PALETTE } from '../core/config.js';
+import { PALETTE } from '../core/config.js';
+import { PHYSICS, resolvePlatformCollisions } from '../systems/physics.js';
 
 /**
- * Player character entity with horizontal movement and state tracking.
+ * Player character entity with gravity, jumping, coyote time, jump buffering,
+ * and platform collision resolution.
  */
 export class Player {
   /**
    * @param {number} x
    * @param {number} y
    */
-  constructor(x = 140, y = 560) {
+  constructor(x = 120, y = 564) {
     this.spawnX = x;
     this.spawnY = y;
     this.x = x;
@@ -17,9 +19,12 @@ export class Player {
     this.height = 52;
     this.vx = 0;
     this.vy = 0;
-    this.moveSpeed = 290;
+    this.moveSpeed = 300;
     this.facing = 1; // 1 = right, -1 = left
-    this.isGrounded = true;
+    this.isGrounded = false;
+    this.coyoteTimer = 0;
+    this.jumpBufferTimer = 0;
+    this.animTime = 0;
   }
 
   /** Reset player to spawn point. */
@@ -29,32 +34,69 @@ export class Player {
     this.vx = 0;
     this.vy = 0;
     this.facing = 1;
-    this.isGrounded = true;
+    this.isGrounded = false;
+    this.coyoteTimer = 0;
+    this.jumpBufferTimer = 0;
+    this.animTime = 0;
   }
 
   /**
-   * Update horizontal movement from keyboard input.
+   * Update player physics, jump buffering, gravity, and platform collisions.
    * @param {number} dt
    * @param {import('../core/input.js').InputManager} input
+   * @param {Array<{x:number, y:number, width:number, height:number, isGround?:boolean}>} platforms
    */
-  update(dt, input) {
+  update(dt, input, platforms = []) {
     let dir = 0;
     if (input.moveLeft) dir -= 1;
     if (input.moveRight) dir += 1;
 
-    this.vx = dir * this.moveSpeed;
+    const targetVx = dir * this.moveSpeed;
+    const accel = this.isGrounded ? 2600 : 1800;
+    if (this.vx < targetVx) {
+      this.vx = Math.min(targetVx, this.vx + accel * dt);
+    } else if (this.vx > targetVx) {
+      this.vx = Math.max(targetVx, this.vx - accel * dt);
+    }
+
     if (dir !== 0) {
       this.facing = dir;
+      if (this.isGrounded) {
+        this.animTime += dt * 10;
+      }
+    } else {
+      this.animTime = 0;
     }
 
+    // Coyote time & jump buffer for responsive platforming
+    if (this.isGrounded) {
+      this.coyoteTimer = PHYSICS.COYOTE_TIME;
+    } else {
+      this.coyoteTimer = Math.max(0, this.coyoteTimer - dt);
+    }
+
+    if (input.jumpPressed) {
+      this.jumpBufferTimer = PHYSICS.JUMP_BUFFER_TIME;
+    } else {
+      this.jumpBufferTimer = Math.max(0, this.jumpBufferTimer - dt);
+    }
+
+    if (this.jumpBufferTimer > 0 && this.coyoteTimer > 0) {
+      this.vy = PHYSICS.JUMP_VELOCITY;
+      this.isGrounded = false;
+      this.coyoteTimer = 0;
+      this.jumpBufferTimer = 0;
+    }
+
+    // Gravity
+    this.vy = Math.min(PHYSICS.MAX_FALL_SPEED, this.vy + PHYSICS.GRAVITY * dt);
+
+    // Integrate position and resolve platform collisions
+    const prevY = this.y;
     this.x += this.vx * dt;
+    this.y += this.vy * dt;
 
-    // Keep player inside playable stage bounds
-    const margin = 24;
-    if (this.x < margin) this.x = margin;
-    if (this.x + this.width > CANVAS_WIDTH - margin) {
-      this.x = CANVAS_WIDTH - margin - this.width;
-    }
+    resolvePlatformCollisions(this, platforms, prevY);
   }
 
   /**
@@ -63,12 +105,13 @@ export class Player {
    */
   render(ctx) {
     const cx = this.x + this.width / 2;
+    const stride = this.isGrounded && Math.abs(this.vx) > 20 ? Math.sin(this.animTime) * 4 : 0;
 
     ctx.save();
     // Boots & legs
     ctx.fillStyle = '#1f2933';
-    ctx.fillRect(this.x + 5, this.y + 36, 9, 16);
-    ctx.fillRect(this.x + 20, this.y + 36, 9, 16);
+    ctx.fillRect(this.x + 5, this.y + 36 + stride * 0.5, 9, 16 - stride * 0.5);
+    ctx.fillRect(this.x + 20, this.y + 36 - stride * 0.5, 9, 16 + stride * 0.5);
 
     // Industrial jumpsuit torso
     ctx.fillStyle = '#3b6e8c';
