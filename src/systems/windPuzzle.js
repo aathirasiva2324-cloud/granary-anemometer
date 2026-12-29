@@ -118,8 +118,9 @@ export function validatePuzzleSolvability(towers, moveBudget) {
  * @param {import('../entities/tower.js').AnemometerTower[]} towers
  * @param {import('../entities/tower.js').AnemometerTower | null} rotatedTower
  * @param {import('../core/gameState.js').GameStateManager} gameState
+ * @param {number} [playerIntegrity=3]
  */
-export function evaluateWindPuzzle(towers, rotatedTower, gameState) {
+export function evaluateWindPuzzle(towers, rotatedTower, gameState, playerIntegrity = 3) {
   for (const tower of towers) {
     tower.currentWind = calculateTowerWindSpeed(tower);
     tower.isMatched = tower.currentWind === tower.targetWind;
@@ -134,11 +135,11 @@ export function evaluateWindPuzzle(towers, rotatedTower, gameState) {
   const allMatched = towers.length > 0 && towers.every((t) => t.isMatched);
   if (allMatched) {
     gameState.statusMessage = 'All silo anemometer gauges equalized!';
-    gameState.completeLevel();
+    gameState.completeLevel(playerIntegrity);
     return;
   }
 
   if (gameState.movesRemaining <= 0) {
-    gameState.failLevel('Out of moves! Press R to restart.');
+    gameState.failLevel('Out of moves before equalizing all gauges! Press R to restart.');
   }
 }

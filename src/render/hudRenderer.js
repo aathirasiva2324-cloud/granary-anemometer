@@ -6,11 +6,11 @@ import { GAME_STATES } from '../core/gameState.js';
  * @param {CanvasRenderingContext2D} ctx
  * @param {object} params
  */
-export function renderHUD(ctx, { gameState, levelConfig, towers, fps, hasNextLevel }) {
+export function renderHUD(ctx, { gameState, levelConfig, towers, playerIntegrity = 3, fps, hasNextLevel }) {
   const matchedCount = towers.filter((t) => t.isMatched).length;
 
   // Top HUD Bar
-  ctx.fillStyle = 'rgba(13, 18, 25, 0.88)';
+  ctx.fillStyle = 'rgba(13, 18, 25, 0.9)';
   ctx.fillRect(0, 0, CANVAS_WIDTH, 54);
   ctx.strokeStyle = 'rgba(139, 155, 176, 0.25)';
   ctx.lineWidth = 1;
@@ -21,23 +21,36 @@ export function renderHUD(ctx, { gameState, levelConfig, towers, fps, hasNextLev
 
   ctx.textAlign = 'left';
   ctx.fillStyle = PALETTE.grainGold;
-  ctx.font = '700 16px "Segoe UI", sans-serif';
-  ctx.fillText(levelConfig.name.toUpperCase(), 24, 33);
+  ctx.font = '700 15px "Segoe UI", sans-serif';
+  ctx.fillText(levelConfig.name.toUpperCase(), 20, 24);
+
+  ctx.fillStyle = PALETTE.textMuted;
+  ctx.font = '500 12px "Segoe UI", sans-serif';
+  ctx.fillText(`SCORE: ${gameState.totalScore}   •   ${gameState.statusMessage}`, 20, 43);
 
   ctx.textAlign = 'center';
   const lowMoves = gameState.movesRemaining <= 2;
   ctx.fillStyle = lowMoves ? PALETTE.signalRed : PALETTE.textPrimary;
-  ctx.font = '700 16px "Segoe UI", sans-serif';
+  ctx.font = '700 15px "Segoe UI", sans-serif';
   ctx.fillText(
-    `MOVES: ${gameState.movesRemaining}/${gameState.movesMax}   •   REFUNDED: +${gameState.movesRefunded}   •   GAUGES: ${matchedCount}/${towers.length}`,
-    CANVAS_WIDTH / 2 + 20,
-    33
+    `MOVES: ${gameState.movesRemaining}/${gameState.movesMax}  (+${gameState.movesRefunded})   •   GAUGES: ${matchedCount}/${towers.length}`,
+    CANVAS_WIDTH / 2 + 120,
+    24
   );
+
+  // Safety integrity indicator pips
+  ctx.fillStyle = PALETTE.textMuted;
+  ctx.font = '600 12px "Segoe UI", sans-serif';
+  ctx.fillText('SAFETY:', CANVAS_WIDTH / 2 + 52, 43);
+  for (let i = 0; i < 3; i++) {
+    ctx.fillStyle = i < playerIntegrity ? PALETTE.signalGreen : 'rgba(229, 83, 75, 0.35)';
+    ctx.fillRect(CANVAS_WIDTH / 2 + 88 + i * 16, 34, 12, 8);
+  }
 
   ctx.textAlign = 'right';
   ctx.fillStyle = PALETTE.textMuted;
   ctx.font = '500 13px "Segoe UI", sans-serif';
-  ctx.fillText(`[Q/E] Rotate  [P] Pause  [R] Restart  •  ${fps} FPS`, CANVAS_WIDTH - 24, 33);
+  ctx.fillText(`[Q/E] Rotate  [P] Pause  [R] Restart  •  ${fps} FPS`, CANVAS_WIDTH - 20, 24);
 
   // Tutorial instruction card (Level 1)
   if (gameState.state === GAME_STATES.PLAYING && levelConfig.tutorialHints?.length) {
@@ -75,27 +88,41 @@ export function renderHUD(ctx, { gameState, levelConfig, towers, fps, hasNextLev
 
   // Level Complete overlay
   if (gameState.state === GAME_STATES.LEVEL_COMPLETE) {
-    ctx.fillStyle = 'rgba(8, 16, 12, 0.78)';
+    ctx.fillStyle = 'rgba(8, 16, 12, 0.82)';
     ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
     ctx.textAlign = 'center';
     ctx.fillStyle = PALETTE.signalGreen;
     ctx.font = '700 40px "Segoe UI", sans-serif';
-    ctx.fillText('ALL GAUGES EQUALIZED!', CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 - 36);
+    ctx.fillText('ALL GAUGES EQUALIZED!', CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 - 64);
 
     ctx.fillStyle = PALETTE.textPrimary;
-    ctx.font = '600 18px "Segoe UI", sans-serif';
+    ctx.font = '600 17px "Segoe UI", sans-serif';
     ctx.fillText(
-      `Moves Used: ${gameState.movesUsed}   •   Moves Refunded: +${gameState.movesRefunded}   •   Moves Remaining: ${gameState.movesRemaining}`,
+      `Moves Used: ${gameState.movesUsed}   •   Exact-Match Refunds: +${gameState.movesRefunded}   •   Moves Left: ${gameState.movesRemaining}`,
       CANVAS_WIDTH / 2,
-      CANVAS_HEIGHT / 2 + 8
+      CANVAS_HEIGHT / 2 - 20
     );
 
-    ctx.fillStyle = PALETTE.grainGold;
+    if (gameState.lastBreakdown) {
+      const b = gameState.lastBreakdown;
+      ctx.fillStyle = '#b9c7d6';
+      ctx.font = '500 15px "Segoe UI", sans-serif';
+      ctx.fillText(
+        `Base +${b.baseBonus}   |   Efficiency +${b.efficiencyBonus}   |   Refunds +${b.refundBonus}   |   Safety +${b.safetyBonus}`,
+        CANVAS_WIDTH / 2,
+        CANVAS_HEIGHT / 2 + 14
+      );
+      ctx.fillStyle = PALETTE.grainGold;
+      ctx.font = '700 22px "Segoe UI", sans-serif';
+      ctx.fillText(`LEVEL SCORE: ${b.levelScore}   •   TOTAL: ${b.totalScore}`, CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 + 52);
+    }
+
+    ctx.fillStyle = PALETTE.textPrimary;
     ctx.font = '700 18px "Segoe UI", sans-serif';
     ctx.fillText(
       hasNextLevel ? 'Press ENTER or SPACE for Next Level   •   Press R to Replay' : 'Press R to Replay',
       CANVAS_WIDTH / 2,
-      CANVAS_HEIGHT / 2 + 52
+      CANVAS_HEIGHT / 2 + 96
     );
   }
 

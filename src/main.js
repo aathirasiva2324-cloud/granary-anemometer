@@ -83,7 +83,7 @@ function update(dt) {
     player.update(dt, input, activeLevel.layout.platforms);
     const { rotatedTower } = towerInteraction.update(player, activeLevel.towers, input, gameState);
     if (rotatedTower) {
-      evaluateWindPuzzle(activeLevel.towers, rotatedTower, gameState);
+      evaluateWindPuzzle(activeLevel.towers, rotatedTower, gameState, player.integrity);
     }
     for (const tower of activeLevel.towers) {
       tower.update(dt);
@@ -92,9 +92,12 @@ function update(dt) {
       hazard.update(dt);
       if (aabbIntersects(player.getHitbox(), hazard.getHitbox())) {
         const hit = player.applyHazardHit(hazard.getCenterX());
-        if (hit && player.integrity <= 0) {
-          gameState.failLevel('Safety gear overwhelmed by clogged auger hoppers! Press R to restart.');
-          break;
+        if (hit) {
+          gameState.recordHazardHit(player.integrity);
+          if (player.integrity <= 0) {
+            gameState.failLevel('Safety gear overwhelmed by clogged auger hoppers! Press R to restart.');
+            break;
+          }
         }
       }
     }
@@ -195,6 +198,7 @@ function render() {
     gameState,
     levelConfig: activeLevel.config,
     towers: activeLevel.towers,
+    playerIntegrity: player.integrity,
     fps: loop.fps,
     hasNextLevel: gameState.currentLevelIndex + 1 < LEVELS.length,
   });
