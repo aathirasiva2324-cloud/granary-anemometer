@@ -5,10 +5,12 @@ import { InputManager } from './core/input.js';
 import { Player } from './entities/player.js';
 import { TowerInteractionSystem } from './systems/towerInteraction.js';
 import { evaluateWindPuzzle } from './systems/windPuzzle.js';
+import { aabbIntersects } from './systems/physics.js';
 import { EnvironmentRenderer } from './render/environment.js';
 import { renderTowerGauge } from './render/gaugeRenderer.js';
 import { renderHUD } from './render/hudRenderer.js';
 import { LEVEL_1_CONFIG } from './levels/level1.js';
+import { LEVEL_2_CONFIG } from './levels/level2.js';
 import { loadLevel } from './levels/levelLoader.js';
 
 const canvas = document.getElementById('gameCanvas');
@@ -24,7 +26,7 @@ if (!ctx) {
 canvas.width = CANVAS_WIDTH;
 canvas.height = CANVAS_HEIGHT;
 
-const LEVELS = [LEVEL_1_CONFIG];
+const LEVELS = [LEVEL_1_CONFIG, LEVEL_2_CONFIG];
 
 const gameState = new GameStateManager();
 const input = new InputManager();
@@ -85,6 +87,13 @@ function update(dt) {
     }
     for (const tower of activeLevel.towers) {
       tower.update(dt);
+    }
+    for (const hazard of activeLevel.hazards) {
+      hazard.update(dt);
+      if (aabbIntersects(player, hazard.getHitbox())) {
+        gameState.failLevel('Hit a clogged auger hopper! Press R to restart.');
+        break;
+      }
     }
   }
 
@@ -151,6 +160,10 @@ function render() {
   for (const tower of activeLevel.towers) {
     tower.render(ctx);
     renderTowerGauge(ctx, tower, elapsed);
+  }
+
+  for (const hazard of activeLevel.hazards) {
+    hazard.render(ctx);
   }
 
   player.render(ctx);
