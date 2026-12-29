@@ -5,7 +5,9 @@ import { InputManager } from './core/input.js';
 import { Player } from './entities/player.js';
 import { AnemometerTower } from './entities/tower.js';
 import { TowerInteractionSystem } from './systems/towerInteraction.js';
+import { evaluateWindPuzzle } from './systems/windPuzzle.js';
 import { EnvironmentRenderer } from './render/environment.js';
+import { renderTowerGauge } from './render/gaugeRenderer.js';
 import { DEFAULT_GRANARY_LAYOUT } from './levels/levelLayout.js';
 
 const canvas = document.getElementById('gameCanvas');
@@ -28,19 +30,25 @@ const towerInteraction = new TowerInteractionSystem();
 const player = new Player(120, 564);
 
 const demoTowers = [
-  new AnemometerTower({ id: 't1', label: 'T1', x: 210, baseY: 496, height: 118, initialStep: 1 }),
-  new AnemometerTower({ id: 't2', label: 'T2', x: 430, baseY: 616, height: 130, initialStep: 3 }),
-  new AnemometerTower({ id: 't3', label: 'T3', x: 540, baseY: 430, height: 118, initialStep: 5 }),
-  new AnemometerTower({ id: 't4', label: 'T4', x: 845, baseY: 490, height: 118, initialStep: 2 }),
-  new AnemometerTower({ id: 't5', label: 'T5', x: 1075, baseY: 390, height: 118, initialStep: 6 }),
+  new AnemometerTower({ id: 't1', label: 'T1', x: 210, baseY: 496, height: 118, initialStep: 1, baseWind: 40, gain: 20, chuteAngleDeg: 0, targetWind: 60 }),
+  new AnemometerTower({ id: 't2', label: 'T2', x: 430, baseY: 616, height: 130, initialStep: 3, baseWind: 36, gain: 20, chuteAngleDeg: 90, targetWind: 56 }),
+  new AnemometerTower({ id: 't3', label: 'T3', x: 540, baseY: 430, height: 118, initialStep: 5, baseWind: 40, gain: 20, chuteAngleDeg: 180, targetWind: 60 }),
+  new AnemometerTower({ id: 't4', label: 'T4', x: 845, baseY: 490, height: 118, initialStep: 2, baseWind: 38, gain: 20, chuteAngleDeg: 135, targetWind: 58 }),
+  new AnemometerTower({ id: 't5', label: 'T5', x: 1075, baseY: 390, height: 118, initialStep: 6, baseWind: 40, gain: 20, chuteAngleDeg: 225, targetWind: 60 }),
 ];
+
+evaluateWindPuzzle(demoTowers, null, gameState);
 
 let elapsed = 0;
 
 function handleRestart() {
   gameState.restartLevel();
   player.reset();
-  demoTowers.forEach((t, idx) => t.rotor.setStep([1, 3, 5, 2, 6][idx]));
+  demoTowers.forEach((t, idx) => {
+    t.rotor.setStep([1, 3, 5, 2, 6][idx]);
+    t.refundClaimed = false;
+  });
+  evaluateWindPuzzle(demoTowers, null, gameState);
 }
 
 function update(dt) {
@@ -66,7 +74,10 @@ function update(dt) {
   if (gameState.state === GAME_STATES.PLAYING) {
     environment.update(dt);
     player.update(dt, input, DEFAULT_GRANARY_LAYOUT.platforms);
-    towerInteraction.update(player, demoTowers, input, gameState);
+    const { rotatedTower } = towerInteraction.update(player, demoTowers, input, gameState);
+    if (rotatedTower) {
+      evaluateWindPuzzle(demoTowers, rotatedTower, gameState);
+    }
     for (const tower of demoTowers) {
       tower.update(dt);
     }
@@ -146,6 +157,7 @@ function renderGameplay() {
 
   for (const tower of demoTowers) {
     tower.render(ctx);
+    renderTowerGauge(ctx, tower, elapsed);
   }
 
   player.render(ctx);
@@ -163,7 +175,7 @@ function renderGameplay() {
   ctx.textAlign = 'left';
   ctx.fillStyle = PALETTE.grainGold;
   ctx.font = '700 16px "Segoe UI", sans-serif';
-  ctx.fillText(`STAGE 07  •  STATE: ${gameState.state}`, 24, 33);
+  ctx.fillText(`STAGE 08  •  STATE: ${gameState.state}`, 24, 33);
 
   ctx.textAlign = 'center';
   ctx.fillStyle = PALETTE.textPrimary;

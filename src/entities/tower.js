@@ -48,6 +48,7 @@ export class AnemometerTower {
     this.isInRange = false;
     this.isSelected = false;
     this.isMatched = false;
+    this.refundClaimed = false;
     this.interactionRadius = 64;
   }
 
