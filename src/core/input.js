@@ -65,6 +65,10 @@ export class InputManager {
     return this.wasAnyJustPressed(['ArrowUp', 'KeyW', 'Space']);
   }
 
+  get jumpHeld() {
+    return this.isAnyHeld(['ArrowUp', 'KeyW', 'Space']);
+  }
+
   get rotateCCWPressed() {
     return this.wasAnyJustPressed(['KeyQ', 'BracketLeft']);
   }

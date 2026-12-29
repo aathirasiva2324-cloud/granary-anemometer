@@ -90,9 +90,12 @@ function update(dt) {
     }
     for (const hazard of activeLevel.hazards) {
       hazard.update(dt);
-      if (aabbIntersects(player, hazard.getHitbox())) {
-        gameState.failLevel('Hit a clogged auger hopper! Press R to restart.');
-        break;
+      if (aabbIntersects(player.getHitbox(), hazard.getHitbox())) {
+        const hit = player.applyHazardHit(hazard.getCenterX());
+        if (hit && player.integrity <= 0) {
+          gameState.failLevel('Safety gear overwhelmed by clogged auger hoppers! Press R to restart.');
+          break;
+        }
       }
     }
   }

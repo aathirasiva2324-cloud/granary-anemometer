@@ -2,8 +2,8 @@ import { PALETTE } from '../core/config.js';
 import { PHYSICS, resolvePlatformCollisions } from '../systems/physics.js';
 
 /**
- * Player character entity with gravity, jumping, coyote time, jump buffering,
- * and platform collision resolution.
+ * Player character entity with gravity, variable-height jumping, coyote time,
+ * jump buffering, platform collision resolution, and fair hazard recovery.
  */
 export class Player {
   /**
@@ -25,10 +25,18 @@ export class Player {
     this.coyoteTimer = 0;
     this.jumpBufferTimer = 0;
     this.animTime = 0;
+
+    // Fair recovery & safety integrity
+    this.maxIntegrity = 3;
+    this.integrity = this.maxIntegrity;
+    this.invulnerableTimer = 0;
+    this.knockbackTimer = 0;
   }
 
-  /** Reset player to spawn point. */
+  /** Reset player to spawn point with full integrity. */
   reset(x = this.spawnX, y = this.spawnY) {
+    this.spawnX = x;
+    this.spawnY = y;
     this.x = x;
     this.y = y;
     this.vx = 0;
@@ -38,34 +46,76 @@ export class Player {
     this.coyoteTimer = 0;
     this.jumpBufferTimer = 0;
     this.animTime = 0;
+    this.integrity = this.maxIntegrity;
+    this.invulnerableTimer = 0;
+    this.knockbackTimer = 0;
+  }
+
+  /** Slightly inset hitbox for fair hazard collision detection. */
+  getHitbox() {
+    return {
+      x: this.x + 5,
+      y: this.y + 4,
+      width: this.width - 10,
+      height: this.height - 6,
+    };
   }
 
   /**
-   * Update player physics, jump buffering, gravity, and platform collisions.
+   * Apply fair knockback and recovery invulnerability on hazard contact.
+   * @param {number} hazardCenterX
+   * @returns {boolean} True if hit was registered (false if currently invulnerable).
+   */
+  applyHazardHit(hazardCenterX) {
+    if (this.invulnerableTimer > 0) return false;
+
+    this.integrity = Math.max(0, this.integrity - 1);
+    this.invulnerableTimer = PHYSICS.RECOVERY_INVULN_TIME;
+    this.knockbackTimer = 0.22;
+
+    const playerCenterX = this.x + this.width / 2;
+    const pushDir = playerCenterX >= hazardCenterX ? 1 : -1;
+    this.vx = pushDir * 240;
+    this.vy = -340;
+    this.isGrounded = false;
+    return true;
+  }
+
+  /**
+   * Update player physics, jump buffering, variable jump height, gravity, and platform collisions.
    * @param {number} dt
    * @param {import('../core/input.js').InputManager} input
    * @param {Array<{x:number, y:number, width:number, height:number, isGround?:boolean}>} platforms
    */
   update(dt, input, platforms = []) {
-    let dir = 0;
-    if (input.moveLeft) dir -= 1;
-    if (input.moveRight) dir += 1;
-
-    const targetVx = dir * this.moveSpeed;
-    const accel = this.isGrounded ? 2600 : 1800;
-    if (this.vx < targetVx) {
-      this.vx = Math.min(targetVx, this.vx + accel * dt);
-    } else if (this.vx > targetVx) {
-      this.vx = Math.max(targetVx, this.vx - accel * dt);
+    if (this.invulnerableTimer > 0) {
+      this.invulnerableTimer = Math.max(0, this.invulnerableTimer - dt);
+    }
+    if (this.knockbackTimer > 0) {
+      this.knockbackTimer = Math.max(0, this.knockbackTimer - dt);
     }
 
-    if (dir !== 0) {
-      this.facing = dir;
-      if (this.isGrounded) {
-        this.animTime += dt * 10;
+    if (this.knockbackTimer <= 0) {
+      let dir = 0;
+      if (input.moveLeft) dir -= 1;
+      if (input.moveRight) dir += 1;
+
+      const targetVx = dir * this.moveSpeed;
+      const accel = this.isGrounded ? 2600 : 1850;
+      if (this.vx < targetVx) {
+        this.vx = Math.min(targetVx, this.vx + accel * dt);
+      } else if (this.vx > targetVx) {
+        this.vx = Math.max(targetVx, this.vx - accel * dt);
       }
-    } else {
-      this.animTime = 0;
+
+      if (dir !== 0) {
+        this.facing = dir;
+        if (this.isGrounded) {
+          this.animTime += dt * 10;
+        }
+      } else {
+        this.animTime = 0;
+      }
     }
 
     // Coyote time & jump buffer for responsive platforming
@@ -81,15 +131,19 @@ export class Player {
       this.jumpBufferTimer = Math.max(0, this.jumpBufferTimer - dt);
     }
 
-    if (this.jumpBufferTimer > 0 && this.coyoteTimer > 0) {
+    if (this.jumpBufferTimer > 0 && this.coyoteTimer > 0 && this.knockbackTimer <= 0) {
       this.vy = PHYSICS.JUMP_VELOCITY;
       this.isGrounded = false;
       this.coyoteTimer = 0;
       this.jumpBufferTimer = 0;
     }
 
-    // Gravity
-    this.vy = Math.min(PHYSICS.MAX_FALL_SPEED, this.vy + PHYSICS.GRAVITY * dt);
+    // Gravity with variable jump height (short-hop when jump is released early)
+    const gravMult =
+      this.vy < -140 && !input.jumpHeld && this.knockbackTimer <= 0
+        ? PHYSICS.JUMP_CUT_GRAVITY_MULT
+        : 1;
+    this.vy = Math.min(PHYSICS.MAX_FALL_SPEED, this.vy + PHYSICS.GRAVITY * gravMult * dt);
 
     // Integrate position and resolve platform collisions
     const prevY = this.y;
@@ -104,6 +158,11 @@ export class Player {
    * @param {CanvasRenderingContext2D} ctx
    */
   render(ctx) {
+    // Blink during recovery invulnerability frames
+    if (this.invulnerableTimer > 0 && Math.floor(this.invulnerableTimer * 14) % 2 === 0) {
+      return;
+    }
+
     const cx = this.x + this.width / 2;
     const stride = this.isGrounded && Math.abs(this.vx) > 20 ? Math.sin(this.animTime) * 4 : 0;
 

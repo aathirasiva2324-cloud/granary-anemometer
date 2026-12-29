@@ -2,10 +2,12 @@ import { CANVAS_WIDTH } from '../core/config.js';
 
 export const PHYSICS = Object.freeze({
   GRAVITY: 1550,
+  JUMP_CUT_GRAVITY_MULT: 1.85,
   MAX_FALL_SPEED: 780,
   JUMP_VELOCITY: -580,
   COYOTE_TIME: 0.09,
   JUMP_BUFFER_TIME: 0.1,
+  RECOVERY_INVULN_TIME: 1.5,
   STAGE_MARGIN: 24,
   HUD_TOP_Y: 54,
 });
