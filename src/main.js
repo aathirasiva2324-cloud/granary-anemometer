@@ -160,6 +160,26 @@ function render() {
 
   environment.render(ctx, activeLevel.layout, elapsed);
 
+  // Telemetry equalization bus linking all towers' match status visually
+  if (activeLevel.towers.length > 1) {
+    ctx.save();
+    for (let i = 0; i < activeLevel.towers.length - 1; i++) {
+      const a = activeLevel.towers[i];
+      const b = activeLevel.towers[i + 1];
+      const bothMatched = a.isMatched && b.isMatched;
+      ctx.strokeStyle = bothMatched
+        ? 'rgba(76, 217, 123, 0.55)'
+        : 'rgba(139, 155, 176, 0.22)';
+      ctx.lineWidth = bothMatched ? 2.5 : 1.5;
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.baseY - 40);
+      ctx.lineTo(b.x, b.baseY - 40);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   for (const tower of activeLevel.towers) {
     tower.render(ctx);
     renderTowerGauge(ctx, tower, elapsed);

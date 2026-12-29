@@ -50,6 +50,14 @@ export class AnemometerTower {
     this.isMatched = false;
     this.refundClaimed = false;
     this.interactionRadius = 64;
+    this.interactFlash = 0;
+    this.wheelAngle = 0;
+  }
+
+  /** Trigger mechanical feedback pulse when player adjusts rotor angle. */
+  triggerInteractFeedback(delta) {
+    this.interactFlash = 0.25;
+    this.wheelAngle += delta * (Math.PI / 2);
   }
 
   /**
@@ -78,6 +86,9 @@ export class AnemometerTower {
   /** @param {number} dt */
   update(dt) {
     this.rotor.update(dt, this.currentWind);
+    if (this.interactFlash > 0) {
+      this.interactFlash = Math.max(0, this.interactFlash - dt);
+    }
   }
 
   /**
@@ -142,23 +153,42 @@ export class AnemometerTower {
     ctx.textAlign = 'center';
     ctx.fillText(this.label, this.x, boxY + 23);
 
+    // Mechanical adjustment handwheel on side of junction box
+    ctx.save();
+    ctx.translate(this.x + 20, boxY + 14);
+    ctx.rotate(this.wheelAngle);
+    ctx.strokeStyle = this.interactFlash > 0 ? '#ffd166' : '#7b8fa6';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, 6, 0, Math.PI * 2);
+    ctx.moveTo(-6, 0);
+    ctx.lineTo(6, 0);
+    ctx.moveTo(0, -6);
+    ctx.lineTo(0, 6);
+    ctx.stroke();
+    ctx.restore();
+
     // Mounted AnemometerRotor
     this.rotor.render(ctx, this.rotorX, this.rotorY, {
       isSelected: this.isSelected,
       isMatched: this.isMatched,
+      chuteAngleDeg: this.chuteAngleDeg,
     });
 
     // Angle readout & interaction prompt when selected
     if (this.isSelected) {
-      ctx.fillStyle = 'rgba(13, 18, 25, 0.9)';
-      ctx.fillRect(this.x - 54, this.rotorY - 68, 108, 24);
-      ctx.strokeStyle = '#d8a648';
-      ctx.lineWidth = 1.2;
-      ctx.strokeRect(this.x - 54, this.rotorY - 68, 108, 24);
+      ctx.fillStyle = 'rgba(13, 18, 25, 0.92)';
+      ctx.fillRect(this.x - 58, this.rotorY - 72, 116, 24);
+      ctx.strokeStyle = this.isMatched ? '#4cd97b' : '#d8a648';
+      ctx.lineWidth = 1.4;
+      ctx.strokeRect(this.x - 58, this.rotorY - 72, 116, 24);
 
-      ctx.fillStyle = '#ffd166';
+      ctx.fillStyle = this.isMatched ? '#4cd97b' : '#ffd166';
       ctx.font = '700 12px "Segoe UI", sans-serif';
-      ctx.fillText(`[Q/E] ${this.rotor.getAngleDegrees()}°`, this.x, this.rotorY - 52);
+      const statusText = this.isMatched
+        ? `${this.rotor.getAngleDegrees()}° MATCH`
+        : `[Q/E] ${this.rotor.getAngleDegrees()}°`;
+      ctx.fillText(statusText, this.x, this.rotorY - 56);
     }
 
     ctx.restore();

@@ -42,6 +42,7 @@ export class TowerInteractionSystem {
       if (gameState.consumeMove()) {
         const delta = input.rotateCWPressed ? 1 : -1;
         nearest.rotor.rotateStep(delta);
+        nearest.triggerInteractFeedback(delta);
         rotatedTower = nearest;
       } else {
         gameState.failLevel('Out of moves! Press R to restart.');

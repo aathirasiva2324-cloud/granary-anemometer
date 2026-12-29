@@ -28,7 +28,7 @@ export class AnemometerRotor {
     this.targetAngle = this.stepIndex * STEP_ANGLE_RAD;
     this.visualAngle = this.targetAngle;
     this.spinPhase = 0;
-    this.angularSpeed = 12; // rad/s smoothing rate
+    this.angularSpeed = 16; // rad/s crisp detent smoothing rate
   }
 
   /** @returns {number} Current discrete angle in degrees (0, 45, ..., 315). */
@@ -74,14 +74,14 @@ export class AnemometerRotor {
   }
 
   /**
-   * Render the calibration ring, 3-cup rotor arms, directional vane, and center hub.
+   * Render the calibration ring, chute intake marker, 3-cup rotor arms, directional vane, and center hub.
    * @param {CanvasRenderingContext2D} ctx
    * @param {number} cx
    * @param {number} cy
-   * @param {{ isSelected?: boolean, isMatched?: boolean }} [options]
+   * @param {{ isSelected?: boolean, isMatched?: boolean, chuteAngleDeg?: number }} [options]
    */
   render(ctx, cx, cy, options = {}) {
-    const { isSelected = false, isMatched = false } = options;
+    const { isSelected = false, isMatched = false, chuteAngleDeg = null } = options;
 
     ctx.save();
     ctx.translate(cx, cy);
@@ -96,6 +96,21 @@ export class AnemometerRotor {
     ctx.beginPath();
     ctx.arc(0, 0, this.radius + 9, 0, Math.PI * 2);
     ctx.stroke();
+
+    // Silo-chute airflow intake chevron on calibration ring
+    if (chuteAngleDeg !== null) {
+      const intakeRad = (chuteAngleDeg * Math.PI) / 180 - Math.PI / 2;
+      ctx.save();
+      ctx.rotate(intakeRad);
+      ctx.fillStyle = isMatched ? '#4cd97b' : 'rgba(108, 196, 238, 0.85)';
+      ctx.beginPath();
+      ctx.moveTo(this.radius + 17, 0);
+      ctx.lineTo(this.radius + 11, -4);
+      ctx.lineTo(this.radius + 11, 4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
 
     for (let i = 0; i < ROTOR_STEPS; i++) {
       const a = i * STEP_ANGLE_RAD - Math.PI / 2;
@@ -130,7 +145,7 @@ export class AnemometerRotor {
       ctx.save();
       ctx.rotate(armAngle);
 
-      // Steel arm
+      // Steel arm & mounting collar
       ctx.strokeStyle = '#9aa8b8';
       ctx.lineWidth = 3;
       ctx.beginPath();
@@ -138,11 +153,20 @@ export class AnemometerRotor {
       ctx.lineTo(this.radius - 4, 0);
       ctx.stroke();
 
-      // Hemispherical anemometer cup at tip
+      ctx.fillStyle = '#4c5b6e';
+      ctx.fillRect(10, -2.5, 5, 5);
+
+      // Hemispherical anemometer cup at tip with concave interior shading
       const cupX = this.radius - 2;
       ctx.fillStyle = i === 0 ? '#e6a825' : '#5c6f85';
       ctx.beginPath();
       ctx.arc(cupX, 0, 8, -Math.PI / 2, Math.PI / 2);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(12, 18, 25, 0.35)';
+      ctx.beginPath();
+      ctx.arc(cupX + 1, 0, 4.5, -Math.PI / 2, Math.PI / 2);
       ctx.closePath();
       ctx.fill();
 
