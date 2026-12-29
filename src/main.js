@@ -120,7 +120,8 @@ function startLevelByIndex(index, isRetry = false) {
     null,
     gameState,
     player.integrity,
-    index === LEVELS.length - 1
+    index === LEVELS.length - 1,
+    Boolean(activeLevel.exitDoor)
   );
   transitionAlpha = 0.85;
   sound.startAmbience();
@@ -379,10 +380,18 @@ function update(dt) {
         rotatedTower,
         gameState,
         player.integrity,
-        gameState.currentLevelIndex === LEVELS.length - 1
+        gameState.currentLevelIndex === LEVELS.length - 1,
+        Boolean(activeLevel.exitDoor)
       );
       if (gameState.movesRefunded > prevRefunded) {
         sound.playExactMatch();
+      }
+      if (activeLevel.exitDoor) {
+        const allMatched = activeLevel.towers.every((t) => t.isMatched);
+        if (allMatched && !activeLevel.exitDoor.isOpen) {
+          activeLevel.exitDoor.setOpen(true);
+          sound.playExactMatch();
+        }
       }
       if (gameState.state === GAME_STATES.LEVEL_COMPLETE || gameState.state === GAME_STATES.CAMPAIGN_VICTORY) {
         sound.playVictory();
@@ -394,6 +403,15 @@ function update(dt) {
 
     for (const tower of activeLevel.towers) {
       tower.update(dt);
+    }
+    if (activeLevel.exitDoor) {
+      activeLevel.exitDoor.update(dt);
+      if (activeLevel.exitDoor.isOpen && activeLevel.exitDoor.isPlayerAtDoor(player)) {
+        const isFinal = gameState.currentLevelIndex === LEVELS.length - 1;
+        gameState.completeLevel(player.integrity, isFinal);
+        sound.playVictory();
+        syncUI();
+      }
     }
     windParticles.update(dt, activeLevel.towers);
 
@@ -460,6 +478,8 @@ function render() {
     tower.render(ctx);
     renderTowerGauge(ctx, tower, elapsed);
   }
+
+  activeLevel.exitDoor?.render(ctx);
 
   windParticles.render(ctx);
 

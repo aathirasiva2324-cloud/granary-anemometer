@@ -11,6 +11,7 @@ export const LEVEL_2_CONFIG = {
   objective: 'Equalize all 5 gauges to 64 m/s (Avoid hoppers!)',
   moveBudget: 15,
   playerSpawn: { x: 64, y: 564 },
+  exitDoor: { x: 1184, y: 544 },
   tutorialHints: [],
   layout: {
     silos: [

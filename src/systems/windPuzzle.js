@@ -120,13 +120,15 @@ export function validatePuzzleSolvability(towers, moveBudget) {
  * @param {import('../core/gameState.js').GameStateManager} gameState
  * @param {number} [playerIntegrity=3]
  * @param {boolean} [isFinalLevel=false]
+ * @param {boolean} [deferToExitDoor=false]
  */
 export function evaluateWindPuzzle(
   towers,
   rotatedTower,
   gameState,
   playerIntegrity = 3,
-  isFinalLevel = false
+  isFinalLevel = false,
+  deferToExitDoor = false
 ) {
   for (const tower of towers) {
     tower.currentWind = calculateTowerWindSpeed(tower);
@@ -141,8 +143,12 @@ export function evaluateWindPuzzle(
 
   const allMatched = towers.length > 0 && towers.every((t) => t.isMatched);
   if (allMatched) {
-    gameState.statusMessage = 'All silo anemometer gauges equalized!';
-    gameState.completeLevel(playerIntegrity, isFinalLevel);
+    if (deferToExitDoor) {
+      gameState.statusMessage = 'All gauges equalized! Walk to the open EXIT door!';
+    } else {
+      gameState.statusMessage = 'All silo anemometer gauges equalized!';
+      gameState.completeLevel(playerIntegrity, isFinalLevel);
+    }
     return;
   }
 

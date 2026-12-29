@@ -11,6 +11,7 @@ export const LEVEL_1_CONFIG = {
   objective: 'Equalize all 5 gauges to 60 m/s',
   moveBudget: 8,
   playerSpawn: { x: 76, y: 564 },
+  exitDoor: { x: 1184, y: 544 },
   tutorialHints: [
     '1. Move [A/D or ←/→] & Jump [W/↑/Space] onto catwalks to reach each tower.',
     '2. Near a tower, press [Q] or [E] to align the rotor with the blue intake arrow.',

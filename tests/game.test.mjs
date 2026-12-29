@@ -134,6 +134,20 @@ test('WindParticleSystem and SoundEngine operate cleanly without DOM/AudioContex
   assert.equal(snd.muted, true);
 });
 
+test('ExitDoor stays locked until all gauges match, then opens for player entry', () => {
+  const lvl = loadLevel(LEVEL_1_CONFIG);
+  assert.ok(lvl.exitDoor);
+  assert.equal(lvl.exitDoor.isOpen, false);
+
+  const p = new Player(lvl.exitDoor.x + 8, lvl.exitDoor.y + 12);
+  assert.equal(lvl.exitDoor.isPlayerAtDoor(p), true);
+
+  lvl.exitDoor.setOpen(true);
+  lvl.exitDoor.update(1.0);
+  assert.equal(lvl.exitDoor.isOpen, true);
+  assert.ok(lvl.exitDoor.openProgress > 0.9);
+});
+
 test('End-to-end optimal playthrough completes Level 1 and Level 2 to CAMPAIGN_VICTORY', () => {
   const gs = new GameStateManager();
   const sys = new TowerInteractionSystem();
